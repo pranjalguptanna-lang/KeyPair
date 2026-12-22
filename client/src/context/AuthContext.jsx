@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { getAuthStatus, getCurrentUser, logoutUser } from '../lib/authApi.js';
+import { setStoredToken } from '../lib/api.js';
 
 const AuthContext = createContext(null);
 
@@ -17,7 +18,8 @@ export function AuthProvider({ children }) {
         try {
           const current = await getCurrentUser();
           setUser(current);
-        } catch {
+        } catch (err) {
+          if (err?.status === 401) setStoredToken(null);
           setUser(null);
         }
       } else {

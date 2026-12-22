@@ -161,7 +161,7 @@ export function wireDefaultAuth() {
         verifiedBadge: false,
       });
 
-      setAuthCookie(res, user);
+      const token = setAuthCookie(res, user);
 
       let otpSent = true;
       let otpWarning = null;
@@ -176,6 +176,7 @@ export function wireDefaultAuth() {
         success: true,
         data: {
           user: toSafeAuthUser(user),
+          token,
           otpSent,
           ...(otpWarning ? { message: otpWarning } : {}),
         },
@@ -197,12 +198,13 @@ export function wireDefaultAuth() {
         throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
       }
 
-      setAuthCookie(res, user);
+      const token = setAuthCookie(res, user);
 
       return res.status(200).json({
         success: true,
         data: {
           user: toSafeAuthUser(user),
+          token,
         },
       });
     };
@@ -263,13 +265,14 @@ export function wireDefaultAuth() {
       await user.save();
       await EmailOtp.deleteMany({ email, purpose });
 
-      setAuthCookie(res, user);
+      const token = setAuthCookie(res, user);
 
       return res.status(200).json({
         success: true,
         data: {
           verified: true,
           user: toSafeAuthUser(user),
+          token,
         },
       });
     };

@@ -3,6 +3,25 @@ import axios from 'axios';
 const rawBaseURL = (import.meta.env.VITE_API_BASE_URL || '/api').trim().replace(/\/+$/, '');
 const baseURL = rawBaseURL === '/api' || rawBaseURL.endsWith('/api') ? rawBaseURL : `${rawBaseURL}/api`;
 
+const TOKEN_STORAGE_KEY = 'keypair_auth_token';
+
+export function getStoredToken() {
+  try {
+    return window.localStorage.getItem(TOKEN_STORAGE_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredToken(token) {
+  try {
+    if (token) window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    else window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export const api = axios.create({
   baseURL,
   withCredentials: true,
@@ -10,6 +29,16 @@ export const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+});
+
+// Send Bearer token automatically so login stays active even when mobile browsers block cross-site cookies.
+api.interceptors.request.use((config) => {
+  const token = getStoredToken();
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
 });
 
 /**

@@ -646,6 +646,8 @@ export default function ExplorePage() {
                     targetType: 'LISTING',
                     targetId: item.id,
                     title: item.title,
+                    area: item.address?.area,
+                    rent: item.pricing?.monthlyRent,
                   })
                 }
                 onReport={(item) => setReportTarget(item)}
@@ -673,6 +675,7 @@ export default function ExplorePage() {
                     targetType: 'FLATMATE_REQUEST',
                     targetId: item.id,
                     title: item.title,
+                    area: item.targetAreas?.[0] || item.city,
                   })
                 }
               />

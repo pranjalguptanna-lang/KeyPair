@@ -1,17 +1,71 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Lock, Send, X } from 'lucide-react';
 import { createConnection } from '../lib/connectionsApi.js';
+import { formatINR } from '../lib/constants.js';
+import { useAuth } from '../context/AuthContext.jsx';
+
+function buildDefaultMessage(subject) {
+  if (!subject) {
+    return 'Hi! I found your post on KeyPair and would love to connect and discuss details.';
+  }
+  if (subject.targetType === 'LISTING') {
+    const areaPart = subject.area ? ` in ${subject.area}` : '';
+    const rentPart = subject.rent ? ` (${formatINR(subject.rent)}/mo)` : '';
+    return `Hi! I saw "${subject.title}"${areaPart}${rentPart} on KeyPair. Is it still available? I would love to discuss move-in details and schedule a visit.`;
+  }
+  const areaPart = subject.area ? ` around ${subject.area}` : '';
+  return `Hi! I saw your flatmate request "${subject.title}"${areaPart} on KeyPair. Our preferences seem like a great match — would love to connect!`;
+}
+
+function buildQuickTemplates(subject) {
+  if (!subject) return [];
+  if (subject.targetType === 'LISTING') {
+    return [
+      {
+        label: 'Check availability',
+        text: `Hi! Is "${subject.title}" still available? I am looking to move in soon and would love more details.`,
+      },
+      {
+        label: 'Schedule a visit',
+        text: `Hi! I really liked "${subject.title}". Could we schedule a quick room visit or video tour this weekend?`,
+      },
+      {
+        label: 'Rent & utilities',
+        text: `Hi! Interested in "${subject.title}". Could you confirm the deposit, brokerage, and monthly utility split?`,
+      },
+    ];
+  }
+  return [
+    {
+      label: 'Introduce myself',
+      text: `Hi! I'm also looking${subject.area ? ` around ${subject.area}` : ''}. Would love to chat and see if we're a good flatmate fit!`,
+    },
+    {
+      label: 'Share a flat',
+      text: `Hi! Saw "${subject.title}" on KeyPair. Open to teaming up and hunting for a place together?`,
+    },
+  ];
+}
 
 export default function ConnectModal({ open, onClose, subject, onSuccess }) {
-  const [message, setMessage] = useState(
-    'Hi! I found your post on KeyPair and would love to connect and discuss details.'
-  );
+  const { user } = useAuth();
+  const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [sent, setSent] = useState(false);
 
+  useEffect(() => {
+    if (open && subject) {
+      setMessage(buildDefaultMessage(subject));
+      setError(null);
+      setSent(false);
+    }
+  }, [open, subject]);
+
   if (!open || !subject) return null;
+
+  const templates = buildQuickTemplates(subject);
 
   const handleClose = () => {
     setError(null);
@@ -41,34 +95,36 @@ export default function ConnectModal({ open, onClose, subject, onSuccess }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
         onClick={handleClose}
         aria-hidden="true"
       />
       <div className="kp-card-pop relative z-10 w-full max-w-md rounded-[28px] bg-[#FFE14D] p-6 text-[#151515]">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Request to Connect</h2>
-            <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{subject.title}</p>
+            <h2 className="kp-display text-2xl uppercase text-[#151515]">Request to Connect</h2>
+            <p className="mt-0.5 line-clamp-1 text-xs font-semibold text-[#151515]/70">
+              {subject.title}
+            </p>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+            className="rounded-full border border-[#151515] bg-white p-1 text-[#151515] hover:bg-[#151515] hover:text-white"
             aria-label="Close"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         {sent ? (
           <div className="mt-5 space-y-4 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#151515] bg-[#5CE5A5] text-[#151515]">
               <CheckCircle2 className="h-6 w-6" />
             </div>
             <div>
-              <p className="font-semibold text-slate-900">Request sent!</p>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="kp-display text-xl uppercase text-[#151515]">Request Sent!</p>
+              <p className="mt-1 text-xs font-medium text-[#151515]/80">
                 Contact numbers stay hidden until the other person accepts your request in their
                 Connections inbox.
               </p>
@@ -77,49 +133,84 @@ export default function ConnectModal({ open, onClose, subject, onSuccess }) {
               <button
                 type="button"
                 onClick={handleClose}
-                className="flex-1 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="flex-1 rounded-full border-2 border-[#151515] bg-white px-4 py-2 text-xs font-bold uppercase text-[#151515]"
               >
                 Done
               </button>
               <Link
                 to="/connections"
                 onClick={handleClose}
-                className="flex-1 rounded-full bg-[#FF5E45] px-4 py-2.5 text-sm font-bold text-white hover:brightness-95"
+                className="flex-1 rounded-full border-2 border-[#151515] bg-[#151515] px-4 py-2 text-xs font-bold uppercase text-[#FFE14D]"
               >
                 View Inbox
               </Link>
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-            <div className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700" />
+          <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+            <div className="flex items-start gap-2 rounded-2xl border border-[#151515]/20 bg-white/85 p-3 text-xs font-medium text-[#151515]">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#151515]" />
               <span>
                 Your phone number and email are masked until this request is accepted.
               </span>
             </div>
 
+            {templates.length > 0 && (
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wide text-[#151515]/75">
+                  Quick pre-filled replies
+                </span>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {templates.map((tpl) => (
+                    <button
+                      key={tpl.label}
+                      type="button"
+                      onClick={() => setMessage(tpl.text)}
+                      className="rounded-full border border-[#151515] bg-white px-2.5 py-1 text-[11px] font-bold text-[#151515] transition hover:bg-[#151515] hover:text-white"
+                    >
+                      {tpl.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Intro message (optional)
+              <label className="block text-xs font-bold uppercase tracking-wide text-[#151515]">
+                Intro message
               </label>
               <textarea
                 rows={4}
                 maxLength={500}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                className="mt-1.5 w-full rounded-2xl border-2 border-[#151515] bg-white px-3 py-2 text-sm font-medium text-[#151515] focus:outline-none"
                 placeholder="Share your move-in timeline, work schedule, or a quick hello..."
               />
-              <p className="mt-1 text-right text-[11px] text-slate-400">{message.length}/500</p>
+              <p className="mt-1 text-right text-[11px] font-semibold text-[#151515]/60">
+                {message.length}/500
+              </p>
             </div>
 
             {error && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+              <div className="rounded-2xl border-2 border-[#151515] bg-white px-3.5 py-2.5 text-xs font-semibold text-rose-700">
                 <p>{error.message}</p>
-                {(error.status === 401 || error.status === 403 || error.status === 501) && (
-                  <Link to="/auth" className="mt-1 inline-block font-semibold underline">
-                    Go to Sign In / Email OTP →
+                {error.status === 401 && !user && (
+                  <Link
+                    to="/auth"
+                    onClick={handleClose}
+                    className="mt-1 inline-block font-bold text-[#151515] underline"
+                  >
+                    Sign in to continue →
+                  </Link>
+                )}
+                {error.status === 403 && error.code === 'EMAIL_NOT_VERIFIED' && !user?.isEmailVerified && (
+                  <Link
+                    to="/auth?tab=verify"
+                    onClick={handleClose}
+                    className="mt-1 inline-block font-bold text-[#151515] underline"
+                  >
+                    Verify your email once via OTP →
                   </Link>
                 )}
               </div>
@@ -129,16 +220,16 @@ export default function ConnectModal({ open, onClose, subject, onSuccess }) {
               <button
                 type="button"
                 onClick={handleClose}
-                className="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="flex-1 rounded-full border-2 border-[#151515] bg-white px-4 py-2.5 text-xs font-bold uppercase text-[#151515]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#2B62EA] px-4 py-2.5 text-sm font-bold text-white transition hover:brightness-95 disabled:opacity-60"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border-2 border-[#151515] bg-[#2B62EA] px-4 py-2.5 text-xs font-bold uppercase text-white transition hover:brightness-95 disabled:opacity-60"
               >
-                <Send className="h-4 w-4" />
+                <Send className="h-3.5 w-3.5" />
                 {submitting ? 'Sending...' : 'Send Request'}
               </button>
             </div>

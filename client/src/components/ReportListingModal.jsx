@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Flag, X } from 'lucide-react';
 import { REPORT_REASONS, reportListing } from '../lib/moderationApi.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 export default function ReportListingModal({ open, onClose, listing }) {
+  const { user } = useAuth();
   const [reason, setReason] = useState('HIDDEN_BROKERAGE');
   const [details, setDetails] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -114,9 +116,14 @@ export default function ReportListingModal({ open, onClose, listing }) {
             {error && (
               <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
                 <p>{error.message}</p>
-                {(error.status === 401 || error.status === 403 || error.status === 501) && (
-                  <Link to="/auth" className="mt-1 inline-block font-semibold underline">
-                    Sign in / Verify Email →
+                {error.status === 401 && !user && (
+                  <Link to="/auth" onClick={handleClose} className="mt-1 inline-block font-semibold underline">
+                    Sign in to continue →
+                  </Link>
+                )}
+                {error.status === 403 && error.code === 'EMAIL_NOT_VERIFIED' && !user?.isEmailVerified && (
+                  <Link to="/auth?tab=verify" onClick={handleClose} className="mt-1 inline-block font-semibold underline">
+                    Verify your email once via OTP →
                   </Link>
                 )}
               </div>

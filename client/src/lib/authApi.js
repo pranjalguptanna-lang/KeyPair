@@ -1,4 +1,4 @@
-import { api } from './api.js';
+import { api, setStoredToken } from './api.js';
 
 /**
  * Auth & Email OTP API contracts matching /api/auth/* on the server.
@@ -11,17 +11,23 @@ export async function getAuthStatus() {
 
 export async function registerUser(payload) {
   const { data } = await api.post('/auth/register', payload);
+  if (data?.data?.token) setStoredToken(data.data.token);
   return data.data;
 }
 
 export async function loginUser(payload) {
   const { data } = await api.post('/auth/login', payload);
+  if (data?.data?.token) setStoredToken(data.data.token);
   return data.data;
 }
 
 export async function logoutUser() {
-  const { data } = await api.post('/auth/logout');
-  return data.data;
+  try {
+    const { data } = await api.post('/auth/logout');
+    return data.data;
+  } finally {
+    setStoredToken(null);
+  }
 }
 
 export async function getCurrentUser() {
@@ -31,6 +37,7 @@ export async function getCurrentUser() {
 
 export async function verifyEmailOtp(payload) {
   const { data } = await api.post('/auth/verify-email-otp', payload);
+  if (data?.data?.token) setStoredToken(data.data.token);
   return data.data;
 }
 
