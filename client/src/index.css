@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+:root {
+  --kp-bg: #151515;
+  --kp-bg-alt: #111111;
+  --kp-nav-bg: rgba(21, 21, 21, 0.92);
+  --kp-ink: #ffffff;
+  --kp-ink-muted: rgba(255, 255, 255, 0.65);
+  --kp-grid-line: rgba(255, 255, 255, 0.045);
+  --kp-border: rgba(255, 255, 255, 0.14);
+  --kp-pill-bg: rgba(255, 255, 255, 0.08);
+  --kp-stroke: rgba(255, 255, 255, 0.9);
+  --kp-heading-yellow: #ffe14d;
+  --kp-heading-blue: #6f85ff;
+  --kp-heading-pink: #ff9cee;
+  --kp-cta-bg: #ffffff;
+  --kp-cta-ink: #151515;
+  --kp-cta-muted: rgba(21, 21, 21, 0.7);
+  --kp-cta-grid: rgba(21, 21, 21, 0.08);
+  --kp-drawer-bg: #151515;
+  --kp-drawer-card: #1f1f1f;
+}
+
+html.light {
+  --kp-bg: #f6f2ea;
+  --kp-bg-alt: #ece5d8;
+  --kp-nav-bg: rgba(246, 242, 234, 0.94);
+  --kp-ink: #151515;
+  --kp-ink-muted: rgba(21, 21, 21, 0.66);
+  --kp-grid-line: rgba(21, 21, 21, 0.065);
+  --kp-border: rgba(21, 21, 21, 0.15);
+  --kp-pill-bg: rgba(255, 255, 255, 0.85);
+  --kp-stroke: #151515;
+  --kp-heading-yellow: #151515;
+  --kp-heading-blue: #3e54d3;
+  --kp-heading-pink: #c026a0;
+  --kp-cta-bg: #151515;
+  --kp-cta-ink: #ffffff;
+  --kp-cta-muted: rgba(255, 255, 255, 0.72);
+  --kp-cta-grid: rgba(255, 255, 255, 0.055);
+  --kp-drawer-bg: #f6f2ea;
+  --kp-drawer-card: #ffffff;
+}
+
+@layer base {
+  body {
+    font-family: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background-color: var(--kp-bg);
+    color: var(--kp-ink);
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  button:not(:disabled),
+  a {
+    cursor: pointer;
+  }
+}
+
+.kp-display {
+  font-family: 'Anton', 'Space Grotesk', ui-sans-serif, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.kp-dark-grid {
+  background-color: var(--kp-bg);
+  background-image:
+    linear-gradient(to right, var(--kp-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--kp-grid-line) 1px, transparent 1px);
+  background-size: 44px 44px;
+  color: var(--kp-ink);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.kp-light-grid {
+  background-color: var(--kp-cta-bg);
+  background-image:
+    linear-gradient(to right, var(--kp-cta-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--kp-cta-grid) 1px, transparent 1px);
+  background-size: 42px 42px;
+  color: var(--kp-cta-ink);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.kp-nav {
+  background-color: var(--kp-nav-bg);
+  border-color: var(--kp-border);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.kp-footer {
+  background-color: var(--kp-bg-alt);
+  border-color: var(--kp-border);
+  color: var(--kp-ink-muted);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.kp-ink {
+  color: var(--kp-ink);
+}
+
+.kp-muted {
+  color: var(--kp-ink-muted);
+}
+
+.kp-border {
+  border-color: var(--kp-border);
+}
+
+.kp-pill {
+  background-color: var(--kp-pill-bg);
+  border-color: var(--kp-border);
+  color: var(--kp-ink);
+}
+
+.kp-stroke-white {
+  color: transparent;
+  -webkit-text-stroke: 1.8px var(--kp-stroke);
+}
+
+.kp-sticker {
+  border: 2px dashed #151515;
+  box-shadow: 0 4px 0 rgba(21, 21, 21, 0.22);
+}
+
+.kp-card-pop {
+  border: 2px solid #151515;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.28);
+}
+
+.kp-drawer-surface {
+  background-color: var(--kp-drawer-bg);
+  color: var(--kp-ink);
+}
+
+/* Smooth slide-over drawer animation */
+@keyframes kp-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.kp-drawer-panel {
+  animation: kp-slide-in 0.22s ease-out;
+}

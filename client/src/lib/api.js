@@ -1,0 +1,59 @@
+import axios from 'axios';
+
+const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
+
+export const api = axios.create({
+  baseURL,
+  withCredentials: true,
+  timeout: 15000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+/**
+ * Normalized API error returned by the response interceptor.
+ */
+export function normalizeApiError(error) {
+  if (error?.response) {
+    const payload = error.response.data;
+    const serverError = payload?.error;
+    return {
+      status: error.response.status,
+      code: serverError?.code || 'HTTP_ERROR',
+      message: serverError?.message || error.message || 'Request failed',
+      details: serverError?.details,
+      raw: error,
+    };
+  }
+
+  if (error?.request) {
+    return {
+      status: 0,
+      code: 'NETWORK_ERROR',
+      message: 'Unable to reach the server. Please verify the API is running.',
+      details: undefined,
+      raw: error,
+    };
+  }
+
+  return {
+    status: 0,
+    code: 'CLIENT_ERROR',
+    message: error?.message || 'Unexpected error occurred',
+    details: undefined,
+    raw: error,
+  };
+}
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => Promise.reject(normalizeApiError(error))
+);
+
+export async function checkApiHealth() {
+  const { data } = await api.get('/health');
+  return data.data;
+}
+
+export default api;
