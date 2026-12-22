@@ -57,6 +57,21 @@ const connectionSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    adminReply: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: '',
+    },
+    adminRepliedAt: {
+      type: Date,
+      default: null,
+    },
+    adminRepliedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
   },
   {
     timestamps: true,

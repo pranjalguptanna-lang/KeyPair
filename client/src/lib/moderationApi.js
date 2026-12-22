@@ -38,3 +38,17 @@ export async function resolveAdminReport(reportId, payload) {
   const { data } = await api.patch(`/admin/reports/${reportId}/resolve`, payload);
   return data.data.item;
 }
+
+export async function fetchAdminConnections(params = {}) {
+  const cleaned = {};
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== '') cleaned[k] = v;
+  }
+  const { data } = await api.get('/admin/connections', { params: cleaned });
+  return data.data;
+}
+
+export async function replyToAdminConnection(connectionId, payload) {
+  const { data } = await api.patch(`/admin/connections/${connectionId}/reply`, payload);
+  return data.data;
+}

@@ -235,6 +235,18 @@ export default function ConnectionsPage() {
                   </p>
                 )}
 
+                {conn.adminReply && (
+                  <div className="mt-3 rounded-xl border-2 border-[#151515] bg-[#FFE14D]/75 px-3.5 py-2.5 text-xs text-[#151515]">
+                    <div className="flex items-center justify-between font-bold">
+                      <span>Reply from KeyPair Admin</span>
+                      <span className="text-[10px] font-semibold text-[#151515]/70">
+                        {formatDateShort(conn.adminRepliedAt)}
+                      </span>
+                    </div>
+                    <p className="mt-1 leading-relaxed">{conn.adminReply}</p>
+                  </div>
+                )}
+
                 {/* Contact privacy box */}
                 <div
                   className={`mt-3 flex flex-col gap-3 rounded-xl border px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between ${

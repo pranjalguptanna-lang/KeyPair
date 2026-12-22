@@ -51,6 +51,8 @@ function serializeConnection(conn) {
     compatibilityScore: conn.compatibilityScore,
     compatibilityBreakdown: conn.compatibilityBreakdown,
     respondedAt: conn.respondedAt,
+    adminReply: conn.adminReply || '',
+    adminRepliedAt: conn.adminRepliedAt || null,
     createdAt: conn.createdAt,
     updatedAt: conn.updatedAt,
     contactUnlocked: revealContact,

@@ -6,10 +6,12 @@ import {
   Report,
   User,
 } from '../models/index.js';
+import { sendConnectionReplyEmail } from '../services/brevo.service.js';
 import { AppError } from '../utils/AppError.js';
 import { buildPaginationMeta } from '../utils/queryHelpers.js';
 
 const ADMIN_USER_PROJECTION = 'name email verifiedBadge role';
+const ADMIN_CONTACT_PROJECTION = 'name email phone verifiedBadge role city occupation';
 const ADMIN_LISTING_PROJECTION =
   'title address propertyType ownerType pricing.monthlyRent status reportCount owner createdAt';
 
@@ -178,6 +180,154 @@ export async function resolveModerationReport(req, res) {
     success: true,
     data: {
       item: report.toJSON(),
+    },
+  });
+}
+
+function serializeAdminConnection(conn) {
+  const target = conn.targetId;
+  const targetSummary =
+    target && typeof target === 'object' && target.title
+      ? conn.targetType === 'LISTING'
+        ? {
+            id: String(target._id),
+            targetType: 'LISTING',
+            title: target.title,
+            area: target.address?.area || '',
+            city: target.address?.city || '',
+            propertyType: target.propertyType,
+            ownerType: target.ownerType,
+            monthlyRent: target.pricing?.monthlyRent ?? null,
+            status: target.status,
+          }
+        : {
+            id: String(target._id),
+            targetType: 'FLATMATE_REQUEST',
+            title: target.title,
+            city: target.city || '',
+            targetAreas: target.targetAreas || [],
+            budget: target.budget ?? null,
+            status: target.status,
+          }
+      : null;
+
+  return {
+    id: String(conn._id),
+    targetType: conn.targetType,
+    targetId: String(target?._id ?? conn.targetId),
+    target: targetSummary,
+    message: conn.message || '',
+    status: conn.status,
+    compatibilityScore: conn.compatibilityScore,
+    respondedAt: conn.respondedAt,
+    adminReply: conn.adminReply || '',
+    adminRepliedAt: conn.adminRepliedAt || null,
+    adminRepliedBy: conn.adminRepliedBy
+      ? {
+          id: String(conn.adminRepliedBy._id ?? conn.adminRepliedBy.id),
+          name: conn.adminRepliedBy.name,
+          email: conn.adminRepliedBy.email,
+        }
+      : null,
+    requester: conn.requester
+      ? {
+          id: String(conn.requester._id),
+          name: conn.requester.name,
+          email: conn.requester.email,
+          phone: conn.requester.phone || null,
+          verifiedBadge: Boolean(conn.requester.verifiedBadge),
+          city: conn.requester.city || '',
+          occupation: conn.requester.occupation || '',
+        }
+      : null,
+    recipient: conn.recipient
+      ? {
+          id: String(conn.recipient._id),
+          name: conn.recipient.name,
+          email: conn.recipient.email,
+          phone: conn.recipient.phone || null,
+          verifiedBadge: Boolean(conn.recipient.verifiedBadge),
+          city: conn.recipient.city || '',
+          occupation: conn.recipient.occupation || '',
+        }
+      : null,
+    createdAt: conn.createdAt,
+    updatedAt: conn.updatedAt,
+  };
+}
+
+export async function listAllAdminConnections(req, res) {
+  const { status, targetType, page, limit } = req.query;
+  const filter = {};
+  if (status) filter.status = status;
+  if (targetType) filter.targetType = targetType;
+
+  const skip = (page - 1) * limit;
+  const [items, total] = await Promise.all([
+    Connection.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate('requester', ADMIN_CONTACT_PROJECTION)
+      .populate('recipient', ADMIN_CONTACT_PROJECTION)
+      .populate('adminRepliedBy', 'name email')
+      .populate('targetId'),
+    Connection.countDocuments(filter),
+  ]);
+
+  res.status(200).json({
+    success: true,
+    data: {
+      items: items.map(serializeAdminConnection),
+      pagination: buildPaginationMeta({ page, limit, total }),
+    },
+  });
+}
+
+export async function replyToAdminConnection(req, res) {
+  const { reply, status: nextStatus, sendEmail } = req.body;
+  const conn = await Connection.findById(req.params.id);
+
+  if (!conn) {
+    throw new AppError('Connection request not found', 404, 'CONNECTION_NOT_FOUND');
+  }
+
+  if (reply !== undefined && reply.trim()) {
+    conn.adminReply = reply.trim();
+    conn.adminRepliedAt = new Date();
+    conn.adminRepliedBy = req.user.id;
+  }
+
+  if (nextStatus) {
+    conn.status = nextStatus;
+    conn.respondedAt = new Date();
+  }
+
+  await conn.save();
+
+  await conn.populate([
+    { path: 'requester', select: ADMIN_CONTACT_PROJECTION },
+    { path: 'recipient', select: ADMIN_CONTACT_PROJECTION },
+    { path: 'adminRepliedBy', select: 'name email' },
+    { path: 'targetId' },
+  ]);
+
+  let emailResult = null;
+  if (sendEmail && conn.requester?.email) {
+    emailResult = await sendConnectionReplyEmail({
+      toEmail: conn.requester.email,
+      toName: conn.requester.name,
+      targetTitle: conn.targetId?.title,
+      replyMessage: conn.adminReply,
+      status: nextStatus || null,
+    });
+  }
+
+  res.status(200).json({
+    success: true,
+    data: {
+      item: serializeAdminConnection(conn),
+      ...(emailResult ? { emailResult } : {}),
     },
   });
 }
