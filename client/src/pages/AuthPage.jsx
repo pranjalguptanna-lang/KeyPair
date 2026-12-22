@@ -341,7 +341,7 @@ export default function AuthPage() {
                   minLength={2}
                   value={registerForm.name}
                   onChange={(e) => setRegisterForm({ ...registerForm, name: e.target.value })}
-                  placeholder="Riya Sharma"
+                  placeholder="Your full name"
                   className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                 />
               </label>
