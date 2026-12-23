@@ -69,21 +69,21 @@ export default function ConnectionsPage() {
 
   if (!authLoading && !user) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center text-[#151515] sm:px-6">
-        <div className="kp-card-pop rounded-[28px] bg-[#FFE14D] p-10">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#151515] bg-white text-[#151515]">
+      <div className="mx-auto max-w-2xl px-4 pb-16 pt-28 text-center sm:px-6">
+        <div className="kp-surface rounded-[24px] border p-10 shadow-sm">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--kp-accent-soft)] text-[var(--kp-accent)]">
             <Lock className="h-6 w-6" />
           </div>
-          <h1 className="kp-display mt-4 text-3xl uppercase text-[#151515]">
+          <h1 className="mt-4 text-2xl font-semibold text-[var(--kp-ink)]">
             Sign in to view your Inbox
           </h1>
-          <p className="mt-2 text-sm font-medium text-[#151515]/80">
+          <p className="mt-2 text-sm text-[var(--kp-ink-muted)]">
             Manage incoming and sent Request-to-Connect messages. Phone numbers stay masked until
             a request is accepted.
           </p>
           <Link
             to="/auth"
-            className="mt-6 inline-flex items-center rounded-full border-2 border-[#151515] bg-[#151515] px-6 py-2.5 text-sm font-bold uppercase tracking-wide text-[#FFE14D]"
+            className="kp-accent-btn mt-6 inline-flex items-center rounded-full px-6 py-2.5 text-sm font-semibold"
           >
             Go to Sign In / OTP
           </Link>
@@ -93,13 +93,16 @@ export default function ConnectionsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto max-w-5xl px-4 pb-16 pt-28 sm:px-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="kp-display text-4xl uppercase tracking-wide text-[var(--kp-heading-blue)]">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--kp-accent)]">
+            Privacy-First Messaging
+          </span>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[var(--kp-ink)]">
             Connections Inbox
           </h1>
-          <p className="kp-muted mt-1 text-sm">
+          <p className="mt-1 text-sm text-[var(--kp-ink-muted)]">
             Accept requests to unlock phone numbers &amp; email addresses mutually.
           </p>
         </div>

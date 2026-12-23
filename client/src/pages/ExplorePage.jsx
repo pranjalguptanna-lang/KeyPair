@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   AlertCircle,
+  ArrowRight,
   ArrowUpRight,
+  BadgeCheck,
   Building2,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   Loader2,
   LocateFixed,
+  MapPin,
   Search,
-  ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   Users,
   X,
 } from 'lucide-react';
@@ -21,12 +24,15 @@ import {
   LOCATION_PRESETS,
   OWNER_TYPES,
   PROPERTY_TYPES,
+  formatINR,
 } from '../lib/constants.js';
 import ListingCard from '../components/ListingCard.jsx';
 import FlatmateRequestCard from '../components/FlatmateRequestCard.jsx';
 import MatchBreakdownDrawer from '../components/MatchBreakdownDrawer.jsx';
 import ConnectModal from '../components/ConnectModal.jsx';
 import ReportListingModal from '../components/ReportListingModal.jsx';
+import ScrollRevealText from '../components/ScrollRevealText.jsx';
+import Reveal from '../components/Reveal.jsx';
 
 const INITIAL_FILTERS = {
   q: '',
@@ -46,43 +52,56 @@ const INITIAL_FILTERS = {
   sort: '',
 };
 
-const CARD_TONES = ['yellow', 'blue', 'pink', 'mint', 'orange', 'lime'];
-
-const FOLDER_META = {
-  listings: {
-    tabBg: 'bg-[#FFE14D]',
-    bodyBg: 'bg-[#FFE14D]',
-    title: 'LIVE ROOMS & PGS',
-    desc: 'Zero-brokerage direct stays and verified co-living rooms across Kolkata & Bengaluru.',
-  },
-  requests: {
-    tabBg: 'bg-[#6F85FF]',
-    bodyBg: 'bg-[#6F85FF]',
-    title: 'FLATMATE REQUESTS',
-    desc: 'Match by sleep schedule, cleanliness, smoking, diet, and overlapping budget ranges.',
-  },
-  filters: {
-    tabBg: 'bg-[#FF9CEE]',
-    bodyBg: 'bg-[#FF9CEE]',
-    title: 'RADIUS & SMART FILTERS',
-    desc: 'Dial in your exact neighborhood radius, budget window, furnishing, and source.',
-  },
-};
-
 export default function ExplorePage() {
-  const [folderTab, setFolderTab] = useState('listings');
   const [dataTab, setDataTab] = useState('listings');
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [showFilters, setShowFilters] = useState(false);
+  const [heroQuery, setHeroQuery] = useState('');
+
+  const [featured, setFeatured] = useState([]);
   const [items, setItems] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 12, total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [locating, setLocating] = useState(false);
+  const [parallaxY, setParallaxY] = useState(0);
 
   const [drawerSubject, setDrawerSubject] = useState(null);
   const [connectSubject, setConnectSubject] = useState(null);
   const [reportTarget, setReportTarget] = useState(null);
-  const gridRef = useRef(null);
+
+  const explorerRef = useRef(null);
+  const showcaseRef = useRef(null);
+  const carouselRef = useRef(null);
+
+  // Subtle hero parallax scroll effect
+  useEffect(() => {
+    let raf = null;
+    const onScroll = () => {
+      if (raf !== null) return;
+      raf = window.requestAnimationFrame(() => {
+        const y = window.scrollY;
+        if (y < 950) setParallaxY(y);
+        raf = null;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf !== null) window.cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  // Load featured showcase listings once (with photos prioritized)
+  useEffect(() => {
+    fetchListings({ page: 1, limit: 12, sort: 'newest' })
+      .then((res) => {
+        const list = res.items || [];
+        const withPhotos = list.filter((l) => l.images?.length > 0);
+        setFeatured(withPhotos.length >= 3 ? withPhotos : list);
+      })
+      .catch(() => {});
+  }, []);
 
   const loadResults = useCallback(
     async (page = 1, activeTab = dataTab, activeFilters = filters) => {
@@ -144,16 +163,17 @@ export default function ExplorePage() {
     loadResults(1, dataTab, filters);
   }, [dataTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const switchFolder = (nextTab) => {
-    setFolderTab(nextTab);
-    if (nextTab === 'listings' || nextTab === 'requests') {
-      setDataTab(nextTab);
-      setFilters((p) => ({ ...p, sort: '' }));
-    }
-  };
-
   const updateFilter = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleHeroSearch = (e) => {
+    e.preventDefault();
+    const next = { ...filters, q: heroQuery.trim() };
+    setFilters(next);
+    setDataTab('listings');
+    loadResults(1, 'listings', next);
+    explorerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const applyPresetLocation = (presetId) => {
@@ -203,538 +223,692 @@ export default function ExplorePage() {
   };
 
   const handleReset = () => {
+    setHeroQuery('');
     setFilters(INITIAL_FILTERS);
     loadResults(1, dataTab, INITIAL_FILTERS);
   };
 
+  const scrollCarousel = (direction) => {
+    const el = carouselRef.current;
+    if (!el) return;
+    const amount = Math.max(300, el.clientWidth * 0.72);
+    el.scrollBy({ left: direction * amount, behavior: 'smooth' });
+  };
+
+  const openListingConnect = (item) =>
+    setConnectSubject({
+      targetType: 'LISTING',
+      targetId: item.id,
+      title: item.title,
+      area: item.address?.area,
+      rent: item.pricing?.monthlyRent,
+    });
+
+  const openListingBreakdown = (item) =>
+    setDrawerSubject({
+      targetType: 'LISTING',
+      targetId: item.id,
+      title: item.title,
+      subtitle: `${item.address?.area || ''}, ${item.address?.city || ''}`,
+      compatibility: item.compatibility || null,
+    });
+
   const hasGeoActive = filters.lat !== '' && filters.lng !== '';
-  const activeFolder = FOLDER_META[folderTab];
+  const bentoItems = featured.slice(0, 3);
+  const carouselItems = featured.slice(0, 8);
 
   return (
-    <div>
-      {/* 1. HERO SECTION (Dark Blueprint Grid + Outlined Text + Dashed Sticker Badge) */}
-      <section className="mx-auto max-w-6xl px-4 pb-10 pt-10 text-center sm:px-8 sm:pt-14">
-        <div className="inline-flex flex-wrap items-center justify-center gap-3">
-          <span className="kp-sticker -rotate-3 rounded-full bg-[#FFE14D] px-4 py-1 text-xs font-bold uppercase text-[#151515]">
-            Kolkata · Bengaluru
-          </span>
-          <span className="kp-sticker rotate-2 rounded-full bg-[#FF9CEE] px-4 py-1 text-xs font-bold uppercase text-[#151515]">
-            0% Brokerage Options
+    <div className="kp-page">
+      {/* 1. CINEMATIC FULL-BLEED TWILIGHT HERO */}
+      <section className="relative flex h-[86vh] min-h-[580px] max-h-[820px] w-full items-end overflow-hidden bg-[#08151d]">
+        {/* Background architectural photo with focus-in & subtle parallax */}
+        <img
+          src="/images/hero-twilight.jpg"
+          alt="Modern co-living residence at twilight"
+          style={{ transform: `translate3d(0, ${parallaxY * 0.16}px, 0)` }}
+          className="kp-hero-media pointer-events-none absolute inset-0 h-[112%] w-full object-cover object-center will-change-transform"
+        />
+
+        {/* Atmospheric top & bottom gradient scrims */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#071620]/65 via-transparent to-[#061017]/90" />
+
+        {/* Giant translucent background brand wordmark (matches reference StayGo) */}
+        <div
+          aria-hidden="true"
+          style={{ transform: `translate3d(0, ${parallaxY * -0.08}px, 0)` }}
+          className="kp-hero-watermark pointer-events-none absolute inset-x-0 top-[14%] flex select-none justify-center overflow-hidden px-4 sm:top-[11%]"
+        >
+          <span className="text-[clamp(6.2rem,24vw,19rem)] font-extrabold leading-none tracking-[-0.055em] text-white/24">
+            KeyPair
           </span>
         </div>
 
-        <h1 className="kp-display mt-5 text-[clamp(2.8rem,7.8vw,6rem)] uppercase leading-[0.94]">
-          <span className="text-[var(--kp-heading-yellow)]">EXPERIENCE </span>
-          <span className="kp-stroke-white">SMARTER</span>
-          <br />
-          <span className="inline-flex flex-wrap items-center justify-center gap-3">
-            <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#FF9A4D] bg-white text-[#151515] sm:h-16 sm:w-16">
-              <ArrowUpRight className="h-7 w-7 sm:h-8 sm:w-8" />
-            </span>
-            <span className="kp-stroke-white">WAYS OF</span>
-          </span>
-          <br />
-          <span className="kp-ink">PERFECT </span>
-          <span className="inline-block border-2 border-dashed border-[#151515] bg-[#6F85FF] px-4 py-0.5 text-[#151515] sm:px-6">
-            LIVING
-          </span>
-        </h1>
+        {/* Bottom-left Headline & Bottom-right Frosted Search Bar */}
+        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col gap-6 px-5 pb-10 sm:px-8 sm:pb-14 lg:flex-row lg:items-end lg:justify-between">
+          <h1 className="kp-hero-title max-w-2xl text-[clamp(2.3rem,5.4vw,4.25rem)] font-semibold leading-[1.06] tracking-[-0.035em] text-white">
+            Find Your Perfect Stay
+            <br />
+            with the Best Match
+          </h1>
 
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => gridRef.current?.scrollIntoView({ behavior: 'smooth' })}
-            className="rounded-full border-2 border-[#151515] bg-[#FFE14D] px-7 py-3 text-sm font-bold uppercase tracking-wide text-[#151515] shadow-[0_4px_0_rgba(21,21,21,0.28)] transition hover:-translate-y-0.5"
+          <form
+            onSubmit={handleHeroSearch}
+            className="kp-hero-search flex w-full max-w-md items-center gap-2 rounded-full border border-white/25 bg-white/14 p-1.5 shadow-2xl backdrop-blur-xl"
           >
-            Explore Listings
-          </button>
-          <Link
-            to="/create"
-            className="kp-pill rounded-full border-2 px-7 py-3 text-sm font-bold uppercase tracking-wide transition hover:bg-[#FF9CEE] hover:text-[#151515]"
-          >
-            Post Room / Request
-          </Link>
+            <Search className="ml-3 h-4 w-4 shrink-0 text-white/75" />
+            <input
+              type="text"
+              value={heroQuery}
+              onChange={(e) => setHeroQuery(e.target.value)}
+              placeholder="Search area, city, or PG..."
+              className="w-full bg-transparent py-2 text-sm text-white placeholder:text-white/70 focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="kp-accent-btn shrink-0 rounded-full px-5 py-2.5 text-xs font-semibold"
+            >
+              Search
+            </button>
+          </form>
         </div>
       </section>
 
-      {/* 2. 3-COLUMN CONNECTED FEATURE CARDS (Yellow / Blue / Pink with dark binder links) */}
-      <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-8">
-        <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <h2 className="kp-display kp-ink text-3xl uppercase leading-[1.02] sm:text-5xl">
-            OUR SPECIAL FEATURES
-            <br />
-            FOR YOUR{' '}
-            <span className="kp-sticker inline-block -rotate-2 rounded-full bg-[#9CE35B] px-5 py-0.5 text-[#151515]">
-              HOUSING
+      {/* 2. EDITORIAL "OUR STORY" SECTION WITH SCROLL-LINKED WORD REVEAL */}
+      <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">
+        <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="flex flex-col justify-between gap-8 lg:col-span-4">
+            <span className="text-xs font-semibold tracking-wide text-[var(--kp-ink-muted)]">
+              Our Story
             </span>
-          </h2>
-          <p className="kp-muted max-w-xs text-xs leading-relaxed">
-            Zero-brokerage listings, weighted lifestyle scores, and masked phone numbers until both
-            sides agree.
-          </p>
-        </div>
-
-        <div className="relative grid gap-4 md:grid-cols-3 md:gap-5">
-          {[
-            {
-              bg: 'bg-[#FFE14D]',
-              icon: Building2,
-              title: 'Direct Rooms',
-              desc: 'Filter broker-free PGs and shared flats with rent, deposit, and utility breakdowns upfront.',
-            },
-            {
-              bg: 'bg-[#6F85FF]',
-              icon: Sparkles,
-              title: 'Smart Match',
-              desc: 'Weighted 0–100% lifestyle compatibility on sleep, smoking, cleanliness, diet, and tags.',
-            },
-            {
-              bg: 'bg-[#FF9CEE]',
-              icon: ShieldCheck,
-              title: 'Safe Connect',
-              desc: 'Phone numbers & emails stay masked until a Request-to-Connect is mutually accepted.',
-            },
-          ].map((card, i) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={card.title}
-                className={`kp-card-pop relative rounded-[24px] p-6 text-[#151515] ${card.bg}`}
-              >
-                {/* Binder clip connector bars on desktop */}
-                {i < 2 && (
-                  <div
-                    className="pointer-events-none absolute -right-4 top-1/2 z-10 hidden -translate-y-1/2 flex-col gap-5 md:flex"
-                    aria-hidden="true"
-                  >
-                    <span className="h-2.5 w-6 rounded-full bg-[#151515] ring-2 ring-white/30" />
-                    <span className="h-2.5 w-6 rounded-full bg-[#151515] ring-2 ring-white/30" />
-                  </div>
-                )}
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-[#151515] bg-white shadow-[0_4px_0_#151515]">
-                  <Icon className="h-7 w-7 text-[#151515]" />
-                </div>
-                <h3 className="kp-display mt-5 text-2xl uppercase text-[#151515]">{card.title}</h3>
-                <p className="mt-2 text-xs font-medium leading-relaxed text-[#151515]/80">
-                  {card.desc}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 3. FOLDER-TABS INTERACTIVE EXPLORER */}
-      <section ref={gridRef} className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-12 sm:px-8">
-        <div className="mb-6">
-          <h2 className="kp-display kp-ink text-3xl uppercase leading-[1.04] sm:text-5xl">
-            OUR PLATFORM IS{' '}
-            <span className="kp-sticker inline-block rotate-1 rounded-full bg-[#5CE5A5] px-5 py-0.5 text-[#151515]">
-              EASY
-            </span>{' '}
-            TO USE
-            <br />
-            AND SAFE FOR YOUR MOVE
-          </h2>
-        </div>
-
-        {/* Overlapping folder tabs */}
-        <div className="relative">
-          <div className="flex items-end gap-1.5 pl-1 sm:pl-4">
-            {[
-              { id: 'listings', label: 'Listings', bg: 'bg-[#FFE14D]' },
-              { id: 'requests', label: 'Flatmates', bg: 'bg-[#6F85FF]' },
-              { id: 'filters', label: 'Radius & Filters', bg: 'bg-[#FF9CEE]' },
-            ].map((t) => {
-              const active = folderTab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => switchFolder(t.id)}
-                  className={`rounded-t-[20px] border-2 border-b-0 border-[#151515] px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-[#151515] transition sm:px-7 sm:text-sm ${
-                    t.bg
-                  } ${active ? 'relative z-20 -mb-[2px] pb-3.5' : 'opacity-80 hover:opacity-100'}`}
-                >
-                  {t.label}
-                </button>
-              );
-            })}
+            <p className="max-w-xs text-xs leading-relaxed text-[var(--kp-ink-muted)]">
+              Verified PGs, co-living spaces, and flatmates — with{' '}
+              <strong className="font-semibold text-[var(--kp-ink)]">masked phone numbers</strong>{' '}
+              until both sides accept to connect.
+            </p>
           </div>
 
-          {/* Folder body */}
-          <div
-            className={`kp-card-pop relative z-10 rounded-[26px] rounded-tl-none p-5 text-[#151515] sm:p-7 ${activeFolder.bodyBg}`}
-          >
-            {/* Floating dashed sticker matching "TOTALLY FREE!" */}
-            <span className="kp-sticker pointer-events-none absolute -bottom-3 right-6 hidden -rotate-6 rounded-xl bg-[#FF9A4D] px-3 py-1 text-[11px] font-black uppercase text-[#151515] sm:inline-block">
-              Zero Spam!
-            </span>
+          <div className="lg:col-span-8">
+            <ScrollRevealText
+              text="From quiet single rooms to vibrant co-living flats, we connect you with stays and flatmates that fit your lifestyle wherever the city takes you."
+              className="text-[clamp(1.65rem,3.4vw,2.75rem)] font-medium leading-[1.24] tracking-[-0.025em] text-[var(--kp-ink)]"
+            />
 
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-              <div className="max-w-sm">
-                <h3 className="kp-display text-2xl uppercase text-[#151515] sm:text-3xl">
-                  {activeFolder.title}
-                </h3>
-                <p className="mt-1.5 text-xs font-semibold leading-relaxed text-[#151515]/80">
-                  {activeFolder.desc}
-                </p>
+            <button
+              type="button"
+              onClick={() =>
+                (showcaseRef.current || explorerRef.current)?.scrollIntoView({
+                  behavior: 'smooth',
+                })
+              }
+              className="group mt-9 inline-flex items-center gap-3 rounded-full border border-[var(--kp-border)] bg-[var(--kp-card)] py-1.5 pl-5 pr-1.5 text-sm font-medium text-[var(--kp-ink)] transition hover:border-[var(--kp-accent)]"
+            >
+              <span>Explore Stays</span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--kp-accent)] text-white transition group-hover:rotate-45">
+                <ArrowUpRight className="h-4 w-4" />
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. ASYMMETRIC FEATURED PHOTO SHOWCASE (from live Atlas data) */}
+      {bentoItems.length >= 3 && (
+        <section ref={showcaseRef} className="mx-auto max-w-7xl px-5 pb-20 sm:px-8">
+          <Reveal>
+            <div className="grid gap-4 lg:grid-cols-12">
+              {/* Large left featured card */}
+              <div
+                onClick={() => openListingConnect(bentoItems[0])}
+                className="group relative min-h-[340px] cursor-pointer overflow-hidden rounded-[22px] bg-[var(--kp-bg-soft)] lg:col-span-7 lg:min-h-[460px]"
+              >
+                <img
+                  src={bentoItems[0].images?.[0]}
+                  alt={bentoItems[0].title}
+                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-6 text-white">
+                  <div>
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-md">
+                        {bentoItems[0].ownerType === 'DIRECT' ? 'Direct · Zero Fee' : 'Broker'}
+                      </span>
+                      <span className="rounded-full bg-[var(--kp-accent)] px-2.5 py-0.5 text-[11px] font-semibold">
+                        {formatINR(bentoItems[0].pricing?.monthlyRent)}/mo
+                      </span>
+                    </div>
+                    <h3 className="max-w-lg text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
+                      {bentoItems[0].title}
+                    </h3>
+                    <p className="mt-1.5 flex items-center gap-1.5 text-xs text-white/80">
+                      <MapPin className="h-3.5 w-3.5" />
+                      {bentoItems[0].address?.area}, {bentoItems[0].address?.city}
+                      {bentoItems[0].owner?.verifiedBadge && (
+                        <>
+                          <span>·</span>
+                          <BadgeCheck className="h-3.5 w-3.5 text-emerald-400" />
+                          <span>Verified</span>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/15 backdrop-blur-md transition group-hover:bg-[var(--kp-accent)] group-hover:border-transparent">
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </div>
               </div>
 
-              {/* Embedded white search console */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  loadResults(1, dataTab, filters);
-                }}
-                className="flex-1 rounded-[22px] border-2 border-[#151515] bg-white p-3.5 shadow-[0_5px_0_rgba(21,21,21,0.18)]"
-              >
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <div className="relative flex-1">
-                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#151515]/45" />
-                    <input
-                      type="text"
-                      value={filters.q}
-                      onChange={(e) => updateFilter('q', e.target.value)}
-                      placeholder={
-                        dataTab === 'listings'
-                          ? 'Search Park Street, Indiranagar, PG...'
-                          : 'Search flatmate bio or neighborhood...'
-                      }
-                      className="w-full rounded-full border border-[#151515]/20 bg-[#F7F7F5] py-2 pl-9 pr-3 text-sm font-medium text-[#151515] focus:border-[#151515] focus:outline-none"
+              {/* Two stacked right cards */}
+              <div className="grid gap-4 lg:col-span-5">
+                {bentoItems.slice(1, 3).map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => openListingConnect(item)}
+                    className="group relative min-h-[215px] cursor-pointer overflow-hidden rounded-[22px] bg-[var(--kp-bg-soft)]"
+                  >
+                    <img
+                      src={item.images?.[0]}
+                      alt={item.title}
+                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 text-white">
+                      <div className="min-w-0">
+                        <h3 className="truncate text-lg font-semibold tracking-tight">
+                          {item.title}
+                        </h3>
+                        <p className="mt-1 flex items-center gap-1.5 text-xs text-white/80">
+                          <MapPin className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">
+                            {item.address?.area}, {item.address?.city}
+                          </span>
+                          <span>·</span>
+                          <span className="font-semibold text-amber-300">
+                            {formatINR(item.pricing?.monthlyRent)}/mo
+                          </span>
+                        </p>
+                      </div>
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/15 backdrop-blur-md transition group-hover:bg-[var(--kp-accent)] group-hover:border-transparent">
+                        <ArrowRight className="h-4 w-4" />
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Reveal>
+        </section>
+      )}
+
+      {/* 4. HORIZONTAL CAROUSEL: "Discover Your Ideal Space" */}
+      {carouselItems.length > 0 && (
+        <section className="mx-auto max-w-7xl px-5 pb-20 sm:px-8">
+          <Reveal>
+            <div className="flex items-end justify-between gap-4">
+              <h2 className="text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-tight tracking-[-0.03em] text-[var(--kp-ink)]">
+                Discover Your
+                <br />
+                Ideal Space
+              </h2>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollCarousel(-1)}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--kp-border)] bg-[var(--kp-card)] text-[var(--kp-ink)] transition hover:border-[var(--kp-ink)]"
+                  aria-label="Scroll left"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollCarousel(1)}
+                  className="kp-accent-btn flex h-10 w-10 items-center justify-center rounded-full"
+                  aria-label="Scroll right"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div
+              ref={carouselRef}
+              className="kp-no-scrollbar mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2"
+            >
+              {carouselItems.map((listing) => (
+                <div
+                  key={listing.id}
+                  onClick={() => openListingConnect(listing)}
+                  className="group w-[270px] shrink-0 cursor-pointer snap-start sm:w-[310px]"
+                >
+                  <div className="aspect-[4/4.2] w-full overflow-hidden rounded-[16px] bg-[var(--kp-bg-soft)]">
+                    <img
+                      src={listing.images?.[0]}
+                      alt={listing.title}
+                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                      loading="lazy"
                     />
                   </div>
-                  <button
-                    type="submit"
-                    className="rounded-full bg-[#151515] px-5 py-2 text-xs font-bold uppercase tracking-wide text-[#FFE14D] transition hover:brightness-125"
-                  >
-                    Search
-                  </button>
+                  <div className="mt-3 flex items-baseline justify-between gap-2">
+                    <h3 className="truncate text-sm font-semibold text-[var(--kp-ink)]">
+                      {listing.title}
+                    </h3>
+                    <span className="shrink-0 text-sm font-bold text-[var(--kp-ink)]">
+                      {formatINR(listing.pricing?.monthlyRent)}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 flex items-center gap-1 text-xs text-[var(--kp-ink-muted)]">
+                    <MapPin className="h-3 w-3 shrink-0" />
+                    <span className="truncate">
+                      {listing.address?.area}, {listing.address?.city}
+                    </span>
+                  </p>
                 </div>
+              ))}
+            </div>
+          </Reveal>
+        </section>
+      )}
 
-                {/* Quick city & action pills */}
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  {['Kolkata', 'Bengaluru'].map((cityName) => {
-                    const active = filters.city.toLowerCase() === cityName.toLowerCase();
-                    return (
-                      <button
-                        key={cityName}
-                        type="button"
-                        onClick={() => {
-                          const next = {
-                            ...filters,
-                            city: active ? '' : cityName,
-                            presetId: '',
-                            lat: '',
-                            lng: '',
-                          };
-                          setFilters(next);
-                          loadResults(1, dataTab, next);
-                        }}
-                        className={`rounded-full border border-[#151515] px-3 py-1 text-[11px] font-bold uppercase transition ${
-                          active
-                            ? 'bg-[#FFE14D] text-[#151515]'
-                            : 'bg-white text-[#151515] hover:bg-[#151515]/5'
-                        }`}
-                      >
-                        {cityName}
-                      </button>
-                    );
-                  })}
+      {/* 5. FULL INTERACTIVE EXPLORER (Listings / Flatmates + Geo Radius Filters) */}
+      <section
+        ref={explorerRef}
+        className="scroll-mt-24 border-t border-[var(--kp-border)] bg-[var(--kp-bg-soft)]/60 py-16 sm:py-20"
+      >
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--kp-accent)]">
+                Browse Live Directory
+              </span>
+              <h2 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--kp-ink)] sm:text-3xl">
+                {dataTab === 'listings' ? 'All Verified Stays' : 'Flatmate Requests'}
+              </h2>
+            </div>
 
+            <div className="inline-flex self-start rounded-full border border-[var(--kp-border)] bg-[var(--kp-card)] p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setDataTab('listings');
+                  setFilters((p) => ({ ...p, sort: '' }));
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                  dataTab === 'listings'
+                    ? 'bg-[var(--kp-ink)] text-[var(--kp-bg)]'
+                    : 'text-[var(--kp-ink-muted)] hover:text-[var(--kp-ink)]'
+                }`}
+              >
+                <Building2 className="h-3.5 w-3.5" />
+                Listings
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDataTab('requests');
+                  setFilters((p) => ({ ...p, sort: '' }));
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                  dataTab === 'requests'
+                    ? 'bg-[var(--kp-ink)] text-[var(--kp-bg)]'
+                    : 'text-[var(--kp-ink-muted)] hover:text-[var(--kp-ink)]'
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                Flatmates
+              </button>
+            </div>
+          </div>
+
+          {/* Search & filter bar */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              loadResults(1, dataTab, filters);
+            }}
+            className="kp-surface mt-6 rounded-[22px] border p-3.5 shadow-sm"
+          >
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--kp-ink-muted)]" />
+                <input
+                  type="text"
+                  value={filters.q}
+                  onChange={(e) => updateFilter('q', e.target.value)}
+                  placeholder={
+                    dataTab === 'listings'
+                      ? 'Search Park Street, Indiranagar, PG, or room...'
+                      : 'Search flatmate bio, neighborhood, or lifestyle...'
+                  }
+                  className="w-full rounded-full bg-[var(--kp-bg-soft)] py-2.5 pl-10 pr-4 text-sm text-[var(--kp-ink)] placeholder:text-[var(--kp-ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--kp-accent)]/35"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {['', 'Kolkata', 'Bengaluru'].map((cityName) => {
+                  const active = filters.city.toLowerCase() === cityName.toLowerCase();
+                  return (
+                    <button
+                      key={cityName || 'all'}
+                      type="button"
+                      onClick={() => {
+                        const next = {
+                          ...filters,
+                          city: cityName,
+                          presetId: '',
+                          lat: '',
+                          lng: '',
+                        };
+                        setFilters(next);
+                        loadResults(1, dataTab, next);
+                      }}
+                      className={`rounded-full border px-3.5 py-2 text-xs font-medium transition ${
+                        active
+                          ? 'border-[var(--kp-ink)] bg-[var(--kp-ink)] text-[var(--kp-bg)]'
+                          : 'border-[var(--kp-border)] text-[var(--kp-ink-muted)] hover:text-[var(--kp-ink)]'
+                      }`}
+                    >
+                      {cityName || 'All Cities'}
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={() => setShowFilters((s) => !s)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition ${
+                    showFilters
+                      ? 'border-[var(--kp-accent)] bg-[var(--kp-accent-soft)] text-[var(--kp-accent)]'
+                      : 'border-[var(--kp-border)] text-[var(--kp-ink)] hover:border-[var(--kp-accent)]'
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  Filters
+                </button>
+
+                <button
+                  type="submit"
+                  className="kp-accent-btn rounded-full px-5 py-2 text-xs font-semibold"
+                >
+                  Apply
+                </button>
+              </div>
+            </div>
+
+            {showFilters && (
+              <div className="mt-4 space-y-4 border-t border-[var(--kp-border)] pt-4">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <input
+                    type="number"
+                    min={0}
+                    value={filters.minBudget}
+                    onChange={(e) => updateFilter('minBudget', e.target.value)}
+                    placeholder={dataTab === 'listings' ? 'Min Rent (₹)' : 'Min Budget (₹)'}
+                    className="rounded-xl border border-[var(--kp-border)] bg-[var(--kp-bg)] px-3 py-2 text-sm text-[var(--kp-ink)] focus:outline-none"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    value={filters.maxBudget}
+                    onChange={(e) => updateFilter('maxBudget', e.target.value)}
+                    placeholder={dataTab === 'listings' ? 'Max Rent (₹)' : 'Max Budget (₹)'}
+                    className="rounded-xl border border-[var(--kp-border)] bg-[var(--kp-bg)] px-3 py-2 text-sm text-[var(--kp-ink)] focus:outline-none"
+                  />
                   <select
-                    value={filters.presetId}
-                    onChange={(e) => applyPresetLocation(e.target.value)}
-                    className="rounded-full border border-[#151515] bg-white px-3 py-1 text-[11px] font-bold text-[#151515] focus:outline-none"
+                    value={filters.propertyType}
+                    onChange={(e) => updateFilter('propertyType', e.target.value)}
+                    className="rounded-xl border border-[var(--kp-border)] bg-[var(--kp-bg)] px-3 py-2 text-sm text-[var(--kp-ink)] focus:outline-none"
                   >
-                    <option value="">Radius Anchor...</option>
-                    {LOCATION_PRESETS.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.label}
+                    <option value="">All Property Types</option>
+                    {PROPERTY_TYPES.map((t) => (
+                      <option key={t.value} value={t.value}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={filters.genderPreference}
+                    onChange={(e) => updateFilter('genderPreference', e.target.value)}
+                    className="rounded-xl border border-[var(--kp-border)] bg-[var(--kp-bg)] px-3 py-2 text-sm text-[var(--kp-ink)] focus:outline-none"
+                  >
+                    <option value="">Any Gender</option>
+                    {GENDER_PREFERENCES.map((g) => (
+                      <option key={g.value} value={g.value}>
+                        {g.label}
                       </option>
                     ))}
                   </select>
 
-                  <button
-                    type="button"
-                    onClick={useBrowserLocation}
-                    disabled={locating}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#151515] bg-[#5CE5A5] px-3 py-1 text-[11px] font-bold text-[#151515]"
-                  >
-                    <LocateFixed className="h-3 w-3" />
-                    {locating ? 'Locating...' : 'Near me'}
-                  </button>
-
-                  {(filters.city || filters.q || hasGeoActive || filters.minBudget || filters.maxBudget) && (
-                    <button
-                      type="button"
-                      onClick={handleReset}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#151515]/30 px-2.5 py-1 text-[11px] font-bold text-[#151515]/70 hover:bg-[#151515]/5"
-                    >
-                      <X className="h-3 w-3" />
-                      Clear
-                    </button>
+                  {dataTab === 'listings' ? (
+                    <>
+                      <select
+                        value={filters.ownerType}
+                        onChange={(e) => updateFilter('ownerType', e.target.value)}
+                        className="rounded-xl border border-[var(--kp-border)] bg-[var(--kp-bg)] px-3 py-2 text-sm text-[var(--kp-ink)] focus:outline-none"
+                      >
+                        <option value="">Direct &amp; Broker</option>
+                        {OWNER_TYPES.map((t) => (
+                          <option key={t.value} value={t.value}>
+                            {t.label}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        value={filters.furnishing}
+                        onChange={(e) => updateFilter('furnishing', e.target.value)}
+                        className="rounded-xl border border-[var(--kp-border)] bg-[var(--kp-bg)] px-3 py-2 text-sm text-[var(--kp-ink)] focus:outline-none"
+                      >
+                        <option value="">Any Furnishing</option>
+                        {FURNISHING_TYPES.map((f) => (
+                          <option key={f.value} value={f.value}>
+                            {f.label}
+                          </option>
+                        ))}
+                      </select>
+                    </>
+                  ) : (
+                    <>
+                      <input
+                        type="text"
+                        value={filters.area}
+                        onChange={(e) => updateFilter('area', e.target.value)}
+                        placeholder="Target area (e.g. Koramangala)"
+                        className="rounded-xl border border-[var(--kp-border)] bg-[var(--kp-bg)] px-3 py-2 text-sm text-[var(--kp-ink)] focus:outline-none"
+                      />
+                      <input
+                        type="date"
+                        value={filters.moveInBefore}
+                        onChange={(e) => updateFilter('moveInBefore', e.target.value)}
+                        className="rounded-xl border border-[var(--kp-border)] bg-[var(--kp-bg)] px-3 py-2 text-sm text-[var(--kp-ink)] focus:outline-none"
+                      />
+                    </>
                   )}
+
+                  <select
+                    value={filters.sort}
+                    onChange={(e) => updateFilter('sort', e.target.value)}
+                    className="rounded-xl border border-[var(--kp-border)] bg-[var(--kp-bg)] px-3 py-2 text-sm text-[var(--kp-ink)] focus:outline-none sm:col-span-2"
+                  >
+                    <option value="">{hasGeoActive ? 'Nearest First' : 'Newest First'}</option>
+                    {hasGeoActive && <option value="distance">Nearest First</option>}
+                    <option value="newest">Newest First</option>
+                    {dataTab === 'listings' ? (
+                      <>
+                        <option value="rent_asc">Rent: Low to High</option>
+                        <option value="rent_desc">Rent: High to Low</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="budget_asc">Budget: Low to High</option>
+                        <option value="move_in">Earliest Move-in</option>
+                      </>
+                    )}
+                  </select>
                 </div>
 
-                {/* Extra filters when Radius & Filters tab is active */}
-                {folderTab === 'filters' && (
-                  <div className="mt-3 grid gap-2.5 border-t border-[#151515]/10 pt-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <input
-                      type="number"
-                      min={0}
-                      value={filters.minBudget}
-                      onChange={(e) => updateFilter('minBudget', e.target.value)}
-                      placeholder="Min ₹"
-                      className="rounded-xl border border-[#151515]/20 px-3 py-1.5 text-xs font-medium"
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      value={filters.maxBudget}
-                      onChange={(e) => updateFilter('maxBudget', e.target.value)}
-                      placeholder="Max ₹"
-                      className="rounded-xl border border-[#151515]/20 px-3 py-1.5 text-xs font-medium"
-                    />
+                {/* Radius search bar */}
+                <div className="flex flex-col gap-3 rounded-2xl bg-[var(--kp-bg-soft)] p-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--kp-ink)]">
+                      <Compass className="h-4 w-4 text-[var(--kp-accent)]" />
+                      Radius Search
+                    </span>
                     <select
-                      value={filters.propertyType}
-                      onChange={(e) => updateFilter('propertyType', e.target.value)}
-                      className="rounded-xl border border-[#151515]/20 bg-white px-2.5 py-1.5 text-xs font-medium"
+                      value={filters.presetId}
+                      onChange={(e) => applyPresetLocation(e.target.value)}
+                      className="rounded-full border border-[var(--kp-border)] bg-[var(--kp-card)] px-3 py-1.5 text-xs font-medium text-[var(--kp-ink)] focus:outline-none"
                     >
-                      <option value="">All Property Types</option>
-                      {PROPERTY_TYPES.map((t) => (
-                        <option key={t.value} value={t.value}>
-                          {t.label}
+                      <option value="">Pick a neighborhood...</option>
+                      {LOCATION_PRESETS.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.label}
                         </option>
                       ))}
                     </select>
-                    <select
-                      value={filters.ownerType}
-                      onChange={(e) => updateFilter('ownerType', e.target.value)}
-                      className="rounded-xl border border-[#151515]/20 bg-white px-2.5 py-1.5 text-xs font-medium"
+                    <button
+                      type="button"
+                      onClick={useBrowserLocation}
+                      disabled={locating}
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--kp-border)] bg-[var(--kp-card)] px-3 py-1.5 text-xs font-medium text-[var(--kp-ink)] hover:border-[var(--kp-accent)]"
                     >
-                      <option value="">Direct &amp; Broker</option>
-                      {OWNER_TYPES.map((t) => (
-                        <option key={t.value} value={t.value}>
-                          {t.label}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={filters.genderPreference}
-                      onChange={(e) => updateFilter('genderPreference', e.target.value)}
-                      className="rounded-xl border border-[#151515]/20 bg-white px-2.5 py-1.5 text-xs font-medium"
-                    >
-                      <option value="">Any Gender</option>
-                      {GENDER_PREFERENCES.map((g) => (
-                        <option key={g.value} value={g.value}>
-                          {g.label}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={filters.furnishing}
-                      onChange={(e) => updateFilter('furnishing', e.target.value)}
-                      className="rounded-xl border border-[#151515]/20 bg-white px-2.5 py-1.5 text-xs font-medium"
-                    >
-                      <option value="">Any Furnishing</option>
-                      {FURNISHING_TYPES.map((f) => (
-                        <option key={f.value} value={f.value}>
-                          {f.label}
-                        </option>
-                      ))}
-                    </select>
-                    <label className="flex items-center gap-2 rounded-xl border border-[#151515]/20 px-3 py-1.5 text-xs font-bold sm:col-span-2">
-                      <Compass className="h-3.5 w-3.5 text-[#2B62EA]" />
-                      <span>{filters.radiusKm} km</span>
+                      <LocateFixed className="h-3.5 w-3.5 text-[var(--kp-accent)]" />
+                      {locating ? 'Locating...' : 'Near me'}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <label className="flex items-center gap-2 text-xs font-medium text-[var(--kp-ink)]">
+                      <span>Within {filters.radiusKm} km</span>
                       <input
                         type="range"
                         min={1}
                         max={50}
                         value={filters.radiusKm}
                         onChange={(e) => updateFilter('radiusKm', e.target.value)}
-                        className="flex-1 accent-[#151515]"
+                        className="w-24 accent-[#e67a1a]"
                         disabled={!hasGeoActive}
                       />
                     </label>
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--kp-ink-muted)] hover:text-[var(--kp-ink)]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      Reset
+                    </button>
                   </div>
-                )}
-              </form>
-            </div>
-          </div>
-        </div>
-
-        {/* Count bar */}
-        <div className="kp-muted mt-8 flex items-center justify-between text-xs font-bold uppercase tracking-wide">
-          <span>
-            {loading
-              ? 'Loading...'
-              : `${pagination.total || 0} ${dataTab === 'listings' ? 'Listings' : 'Flatmate Requests'}`}
-            {hasGeoActive ? ` · within ${filters.radiusKm} km` : ''}
-          </span>
-          <div className="flex gap-1.5">
-            <button
-              type="button"
-              onClick={() => switchFolder('listings')}
-              className={`rounded-full px-3 py-1 ${
-                dataTab === 'listings' ? 'border border-[#151515] bg-[#FFE14D] text-[#151515]' : 'kp-pill border'
-              }`}
-            >
-              Listings
-            </button>
-            <button
-              type="button"
-              onClick={() => switchFolder('requests')}
-              className={`rounded-full px-3 py-1 ${
-                dataTab === 'requests' ? 'border border-[#151515] bg-[#6F85FF] text-[#151515]' : 'kp-pill border'
-              }`}
-            >
-              Flatmates
-            </button>
-          </div>
-        </div>
-
-        {error && (
-          <div className="mt-4 flex items-center gap-2 rounded-2xl border-2 border-[#151515] bg-[#FF7B7B] px-4 py-3 text-sm font-bold text-[#151515]">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error.message}</span>
-          </div>
-        )}
-
-        {loading ? (
-          <div className="kp-muted flex flex-col items-center justify-center py-20">
-            <Loader2 className="h-8 w-8 animate-spin text-[#FFE14D]" />
-            <p className="mt-2 text-sm font-bold uppercase">Loading {dataTab}...</p>
-          </div>
-        ) : items.length === 0 ? (
-          <div className="kp-border kp-pill mt-6 rounded-[26px] border-2 border-dashed px-6 py-16 text-center">
-            {dataTab === 'listings' ? (
-              <Building2 className="kp-muted mx-auto h-10 w-10" />
-            ) : (
-              <Users className="kp-muted mx-auto h-10 w-10" />
+                </div>
+              </div>
             )}
-            <h3 className="kp-display kp-ink mt-3 text-2xl uppercase">No matches yet</h3>
-            <p className="kp-muted mt-1 text-sm">
-              Try widening your radius, clearing city filters, or posting your own.
-            </p>
-            <button
-              type="button"
-              onClick={handleReset}
-              className="mt-5 rounded-full border-2 border-[#151515] bg-[#FFE14D] px-5 py-2 text-xs font-bold uppercase text-[#151515]"
-            >
-              Reset Filters
-            </button>
-          </div>
-        ) : dataTab === 'listings' ? (
-          <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((listing, idx) => (
-              <ListingCard
-                key={listing.id}
-                listing={listing}
-                tone={CARD_TONES[idx % CARD_TONES.length]}
-                onOpenBreakdown={(item) =>
-                  setDrawerSubject({
-                    targetType: 'LISTING',
-                    targetId: item.id,
-                    title: item.title,
-                    subtitle: `${item.address?.area || ''}, ${item.address?.city || ''}`,
-                    compatibility: item.compatibility || null,
-                  })
-                }
-                onConnect={(item) =>
-                  setConnectSubject({
-                    targetType: 'LISTING',
-                    targetId: item.id,
-                    title: item.title,
-                    area: item.address?.area,
-                    rent: item.pricing?.monthlyRent,
-                  })
-                }
-                onReport={(item) => setReportTarget(item)}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((reqItem, idx) => (
-              <FlatmateRequestCard
-                key={reqItem.id}
-                request={reqItem}
-                tone={CARD_TONES[(idx + 1) % CARD_TONES.length]}
-                onOpenBreakdown={(item) =>
-                  setDrawerSubject({
-                    targetType: 'FLATMATE_REQUEST',
-                    targetId: item.id,
-                    title: item.title,
-                    subtitle: `${item.user?.name || 'Seeker'} · ${item.city}`,
-                    compatibility: item.compatibility || null,
-                  })
-                }
-                onConnect={(item) =>
-                  setConnectSubject({
-                    targetType: 'FLATMATE_REQUEST',
-                    targetId: item.id,
-                    title: item.title,
-                    area: item.targetAreas?.[0] || item.city,
-                  })
-                }
-              />
-            ))}
-          </div>
-        )}
+          </form>
 
-        {pagination.totalPages > 1 && (
-          <div className="mt-8 flex items-center justify-center gap-2">
-            <button
-              type="button"
-              disabled={pagination.page <= 1 || loading}
-              onClick={() => loadResults(pagination.page - 1)}
-              className="kp-pill rounded-full border px-4 py-2 text-xs font-bold uppercase hover:bg-[#FFE14D] hover:text-[#151515] disabled:opacity-40"
-            >
-              Prev
-            </button>
-            <span className="kp-muted px-3 text-xs font-bold">
-              Page {pagination.page} / {pagination.totalPages}
+          {/* Results meta */}
+          <div className="mt-6 flex items-center justify-between text-xs text-[var(--kp-ink-muted)]">
+            <span>
+              {loading
+                ? 'Updating results...'
+                : `${pagination.total || 0} ${dataTab === 'listings' ? 'stay' : 'request'}${
+                    pagination.total === 1 ? '' : 's'
+                  }`}
+              {hasGeoActive ? ` within ${filters.radiusKm} km` : ''}
             </span>
-            <button
-              type="button"
-              disabled={pagination.page >= pagination.totalPages || loading}
-              onClick={() => loadResults(pagination.page + 1)}
-              className="kp-pill rounded-full border px-4 py-2 text-xs font-bold uppercase hover:bg-[#FFE14D] hover:text-[#151515] disabled:opacity-40"
-            >
-              Next
-            </button>
           </div>
-        )}
-      </section>
 
-      {/* 4. BOTTOM WHITE GRAPH-PAPER CONTRAST CTA BAND (matches "LET'S UNLOCK YOUR POTENTIAL") */}
-      <section className="kp-light-grid border-t-2 border-[#151515] px-4 py-14 text-center sm:px-8">
-        <div className="mx-auto max-w-4xl">
-          <h2 className="kp-display text-[clamp(2.5rem,6.5vw,5rem)] uppercase leading-[0.94]">
-            <span className="text-[#FF56D8]">LET&apos;S </span>
-            <span className="text-[#6F85FF]">UNLOCK</span>
-            <br />
-            <span className="text-[var(--kp-cta-ink)]">YOUR NEXT HOME</span>
-          </h2>
-          <p className="mx-auto mt-3 max-w-lg text-sm font-medium text-[var(--kp-cta-muted)]">
-            Post your vacant room in 60 seconds or verify your email via OTP to unlock safe,
-            privacy-first flatmate connections.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              to="/create"
-              className="kp-card-pop rounded-full bg-[#FFE14D] px-7 py-3 text-sm font-bold uppercase tracking-wide text-[#151515] transition hover:-translate-y-0.5"
-            >
-              Post a Listing
-            </Link>
-            <Link
-              to="/auth"
-              className="kp-card-pop rounded-full bg-[#6F85FF] px-7 py-3 text-sm font-bold uppercase tracking-wide text-white transition hover:-translate-y-0.5"
-            >
-              Sign In / Verify OTP
-            </Link>
-          </div>
+          {error && (
+            <div className="mt-4 flex items-center gap-2 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-300">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{error.message}</span>
+            </div>
+          )}
+
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-20 text-[var(--kp-ink-muted)]">
+              <Loader2 className="h-7 w-7 animate-spin text-[var(--kp-accent)]" />
+              <p className="mt-2 text-sm">Loading {dataTab}...</p>
+            </div>
+          ) : items.length === 0 ? (
+            <div className="kp-surface mt-6 rounded-[22px] border border-dashed px-6 py-16 text-center">
+              {dataTab === 'listings' ? (
+                <Building2 className="mx-auto h-10 w-10 text-[var(--kp-ink-faint)]" />
+              ) : (
+                <Users className="mx-auto h-10 w-10 text-[var(--kp-ink-faint)]" />
+              )}
+              <h3 className="mt-3 text-lg font-semibold text-[var(--kp-ink)]">No matches yet</h3>
+              <p className="mt-1 text-sm text-[var(--kp-ink-muted)]">
+                Try widening your radius, clearing filters, or posting your own.
+              </p>
+              <button
+                type="button"
+                onClick={handleReset}
+                className="kp-accent-btn mt-5 rounded-full px-5 py-2 text-xs font-semibold"
+              >
+                Reset Filters
+              </button>
+            </div>
+          ) : (
+            <div className="mt-6 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+              {dataTab === 'listings'
+                ? items.map((listing, idx) => (
+                    <Reveal key={listing.id} delay={(idx % 6) * 60}>
+                      <ListingCard
+                        listing={listing}
+                        onOpenBreakdown={openListingBreakdown}
+                        onConnect={openListingConnect}
+                        onReport={(item) => setReportTarget(item)}
+                      />
+                    </Reveal>
+                  ))
+                : items.map((reqItem, idx) => (
+                    <Reveal key={reqItem.id} delay={(idx % 6) * 60}>
+                      <FlatmateRequestCard
+                        request={reqItem}
+                        onOpenBreakdown={(item) =>
+                          setDrawerSubject({
+                            targetType: 'FLATMATE_REQUEST',
+                            targetId: item.id,
+                            title: item.title,
+                            subtitle: `${item.user?.name || 'Seeker'} · ${item.city}`,
+                            compatibility: item.compatibility || null,
+                          })
+                        }
+                        onConnect={(item) =>
+                          setConnectSubject({
+                            targetType: 'FLATMATE_REQUEST',
+                            targetId: item.id,
+                            title: item.title,
+                            area: item.targetAreas?.[0] || item.city,
+                          })
+                        }
+                      />
+                    </Reveal>
+                  ))}
+            </div>
+          )}
+
+          {pagination.totalPages > 1 && (
+            <div className="mt-12 flex items-center justify-center gap-2">
+              <button
+                type="button"
+                disabled={pagination.page <= 1 || loading}
+                onClick={() => loadResults(pagination.page - 1)}
+                className="rounded-full border border-[var(--kp-border)] bg-[var(--kp-card)] px-4 py-2 text-xs font-medium text-[var(--kp-ink)] disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <span className="px-3 text-xs text-[var(--kp-ink-muted)]">
+                Page {pagination.page} of {pagination.totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={pagination.page >= pagination.totalPages || loading}
+                onClick={() => loadResults(pagination.page + 1)}
+                className="kp-accent-btn rounded-full px-4 py-2 text-xs font-semibold disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          )}
         </div>
       </section>
 

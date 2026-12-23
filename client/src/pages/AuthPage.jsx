@@ -196,38 +196,45 @@ export default function AuthPage() {
     authStatus?.handlers?.verifyEmailOtp;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <div className="kp-card-pop grid overflow-hidden rounded-[28px] bg-white text-[#151515] md:grid-cols-5">
+    <div className="mx-auto max-w-4xl px-4 pb-16 pt-28 sm:px-6">
+      <div className="kp-surface grid overflow-hidden rounded-[24px] border shadow-[0_24px_60px_-30px_rgba(17,19,21,0.18)] md:grid-cols-5">
         {/* Side Panel */}
-        <div className="border-b-2 border-[#151515] bg-[#FFE14D] p-7 text-[#151515] md:col-span-2 md:border-b-0 md:border-r-2">
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#111111] text-white">
-            <KeyRound className="h-5 w-5" />
+        <div className="relative flex flex-col justify-between overflow-hidden bg-[#0e1b24] p-7 text-white md:col-span-2">
+          <img
+            src="/images/hero-twilight.jpg"
+            alt=""
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+          />
+          <div className="relative z-10">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--kp-accent)] text-white">
+              <KeyRound className="h-5 w-5" />
+            </div>
+            <h1 className="mt-5 text-2xl font-semibold leading-tight tracking-tight">
+              Welcome to KeyPair
+            </h1>
+            <p className="mt-2.5 text-sm leading-relaxed text-white/75">
+              Find verified PGs, co-living rooms, and lifestyle-matched flatmates with masked
+              contacts until accepted.
+            </p>
           </div>
-          <h1 className="kp-display mt-5 text-3xl font-black uppercase leading-[0.95]">
-            Welcome to KeyPair
-          </h1>
-          <p className="mt-3 text-sm font-medium leading-relaxed text-[#111111]/75">
-            Find verified PGs, co-living rooms, and lifestyle-matched flatmates without spam or
-            unwanted phone exposure.
-          </p>
-          <ul className="mt-6 space-y-3 text-xs font-semibold text-[#111111]/85">
+          <ul className="relative z-10 mt-8 space-y-3 text-xs text-white/85">
             <li className="flex items-start gap-2">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#111111]" />
-              <span>Email OTP verification via your Brevo integration</span>
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--kp-accent)]" />
+              <span>One-time Email OTP verification via Brevo</span>
             </li>
             <li className="flex items-start gap-2">
-              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#111111]" />
-              <span>Phone numbers stay masked until a connection is accepted</span>
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--kp-accent)]" />
+              <span>Phone numbers stay masked until match accepted</span>
             </li>
             <li className="flex items-start gap-2">
-              <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#111111]" />
-              <span>Weighted 0–100% compatibility breakdown on every match</span>
+              <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--kp-accent)]" />
+              <span>Weighted 0–100% compatibility breakdown</span>
             </li>
           </ul>
         </div>
 
         {/* Forms */}
-        <div className="p-6 sm:p-8 md:col-span-3">
+        <div className="bg-white p-6 text-slate-900 sm:p-8 md:col-span-3">
           {!handlersReady && (
             <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-3 text-xs text-sky-900">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
@@ -324,7 +331,7 @@ export default function AuthPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-full border-2 border-[#151515] bg-[#FF9CEE] py-2.5 text-sm font-bold uppercase tracking-wide text-[#151515] shadow-[0_3px_0_#151515] transition hover:-translate-y-0.5 disabled:opacity-60"
+                className="kp-accent-btn w-full rounded-full py-2.5 text-sm font-semibold disabled:opacity-60"
               >
                 {busy ? 'Signing in...' : 'Sign In'}
               </button>
@@ -387,7 +394,7 @@ export default function AuthPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-full border-2 border-[#151515] bg-[#FF9CEE] py-2.5 text-sm font-bold uppercase tracking-wide text-[#151515] shadow-[0_3px_0_#151515] transition hover:-translate-y-0.5 disabled:opacity-60"
+                className="kp-accent-btn w-full rounded-full py-2.5 text-sm font-semibold disabled:opacity-60"
               >
                 {busy ? 'Creating account...' : 'Create Account & Send OTP'}
               </button>
@@ -453,7 +460,7 @@ export default function AuthPage() {
               <button
                 type="submit"
                 disabled={busy || otpForm.otp.length !== 6}
-                className="w-full rounded-full border-2 border-[#151515] bg-[#6F85FF] py-2.5 text-sm font-bold uppercase tracking-wide text-white shadow-[0_3px_0_#151515] transition hover:-translate-y-0.5 disabled:opacity-60"
+                className="kp-accent-btn w-full rounded-full py-2.5 text-sm font-semibold disabled:opacity-60"
               >
                 {busy ? 'Verifying...' : 'Verify Email'}
               </button>
@@ -501,7 +508,7 @@ export default function AuthPage() {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="w-full rounded-full border-2 border-[#151515] bg-[#FF9CEE] py-2.5 text-sm font-bold uppercase tracking-wide text-[#151515] shadow-[0_3px_0_#151515] transition hover:-translate-y-0.5 disabled:opacity-60"
+                    className="kp-accent-btn w-full rounded-full py-2.5 text-sm font-semibold disabled:opacity-60"
                   >
                     {busy ? 'Sending code...' : 'Send 6-Digit Reset Code'}
                   </button>
@@ -557,7 +564,7 @@ export default function AuthPage() {
                   <button
                     type="submit"
                     disabled={busy || forgotForm.otp.length !== 6}
-                    className="w-full rounded-full border-2 border-[#151515] bg-[#6F85FF] py-2.5 text-sm font-bold uppercase tracking-wide text-white shadow-[0_3px_0_#151515] transition hover:-translate-y-0.5 disabled:opacity-60"
+                    className="kp-accent-btn w-full rounded-full py-2.5 text-sm font-semibold disabled:opacity-60"
                   >
                     {busy ? 'Resetting...' : 'Reset Password'}
                   </button>

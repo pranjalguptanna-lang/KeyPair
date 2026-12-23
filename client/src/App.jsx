@@ -13,7 +13,7 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
-          <div className="kp-dark-grid flex min-h-screen flex-col">
+          <div className="kp-page flex min-h-screen flex-col">
             <Navbar />
             <main className="flex-1">
               <Routes>
@@ -26,12 +26,14 @@ export default function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </main>
-            <footer className="kp-footer border-t">
-              <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-5 py-5 text-xs sm:flex-row sm:px-8">
-                <span className="kp-display text-lg uppercase tracking-wider text-[var(--kp-heading-yellow)]">
-                  KeyPair
+            <footer className="border-t border-[var(--kp-border)] bg-[var(--kp-bg-soft)]">
+              <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-5 py-7 text-xs text-[var(--kp-ink-muted)] sm:flex-row sm:px-8">
+                <span className="text-base font-extrabold tracking-tight text-[var(--kp-ink)]">
+                  Key<span className="text-[var(--kp-accent)]">Pair</span>
                 </span>
-                <span>PG, Co-Living &amp; Flatmate Finder · Phones masked until accepted</span>
+                <span>
+                  Verified PGs, co-living rooms &amp; flatmates · Phones masked until accepted
+                </span>
               </div>
             </footer>
           </div>

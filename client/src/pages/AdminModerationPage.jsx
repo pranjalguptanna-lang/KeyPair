@@ -189,15 +189,15 @@ export default function AdminModerationPage() {
 
   if (!authLoading && !isAdmin) {
     return (
-      <div className="mx-auto max-w-md px-4 py-14 text-[#151515] sm:px-6">
-        <div className="kp-card-pop rounded-[28px] bg-[#FF9CEE] p-7">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#151515] bg-white text-[#151515]">
+      <div className="mx-auto max-w-md px-4 pb-16 pt-28 sm:px-6">
+        <div className="kp-surface rounded-[24px] border p-7 shadow-sm">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--kp-accent-soft)] text-[var(--kp-accent)]">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <h1 className="kp-display mt-4 text-center text-3xl uppercase text-[#151515]">
+          <h1 className="mt-4 text-center text-2xl font-semibold text-[var(--kp-ink)]">
             KeyPair Admin Login
           </h1>
-          <p className="mt-1.5 text-center text-xs font-medium text-[#151515]/80">
+          <p className="mt-1.5 text-center text-xs text-[var(--kp-ink-muted)]">
             Protected console for connect requests, reports, flagged listings, and platform stats.
           </p>
 
@@ -294,13 +294,16 @@ export default function AdminModerationPage() {
     : [];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto max-w-5xl px-4 pb-16 pt-28 sm:px-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="kp-display text-4xl uppercase tracking-wide text-[var(--kp-heading-pink)]">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--kp-accent)]">
+            Moderation &amp; Requests
+          </span>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[var(--kp-ink)]">
             Admin Console
           </h1>
-          <p className="kp-muted mt-1 text-sm">
+          <p className="mt-1 text-sm text-[var(--kp-ink-muted)]">
             Manage all user connect requests (listings &amp; flatmates), reply directly, and
             moderate reports.
           </p>

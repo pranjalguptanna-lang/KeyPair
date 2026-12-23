@@ -245,18 +245,21 @@ export default function CreatePostPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 text-[#151515] sm:px-6">
+    <div className="mx-auto max-w-4xl px-4 pb-16 pt-28 text-slate-900 sm:px-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="kp-display text-4xl uppercase tracking-wide text-[var(--kp-heading-yellow)]">
-            Post on KeyPair
+          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--kp-accent)]">
+            Publish on KeyPair
+          </span>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[var(--kp-ink)]">
+            Post a Room or Request
           </h1>
-          <p className="kp-muted mt-1 text-sm">
+          <p className="mt-1 text-sm text-[var(--kp-ink-muted)]">
             List a PG / shared room or post what kind of flatmate you are looking for.
           </p>
         </div>
 
-        <div className="inline-flex rounded-full border-2 border-[#151515] bg-white p-1">
+        <div className="inline-flex rounded-full border border-[var(--kp-border)] bg-[var(--kp-card)] p-1">
           <button
             type="button"
             onClick={() => {
@@ -264,8 +267,10 @@ export default function CreatePostPage() {
               setError(null);
               setCreatedItem(null);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold uppercase transition ${
-              mode === 'listing' ? 'bg-[#FFE14D] text-[#151515]' : 'text-[#151515]/65 hover:text-[#151515]'
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
+              mode === 'listing'
+                ? 'bg-[var(--kp-ink)] text-[var(--kp-bg)]'
+                : 'text-[var(--kp-ink-muted)] hover:text-[var(--kp-ink)]'
             }`}
           >
             <Building2 className="h-4 w-4" />
@@ -278,8 +283,10 @@ export default function CreatePostPage() {
               setError(null);
               setCreatedItem(null);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold uppercase transition ${
-              mode === 'request' ? 'bg-[#6F85FF] text-[#151515]' : 'text-[#151515]/65 hover:text-[#151515]'
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
+              mode === 'request'
+                ? 'bg-[var(--kp-ink)] text-[var(--kp-bg)]'
+                : 'text-[var(--kp-ink-muted)] hover:text-[var(--kp-ink)]'
             }`}
           >
             <Users className="h-4 w-4" />
@@ -864,7 +871,7 @@ export default function CreatePostPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="kp-card-pop rounded-full bg-[#FFE14D] px-7 py-2.5 text-sm font-bold uppercase tracking-wide text-[#151515] transition hover:-translate-y-0.5 disabled:opacity-60"
+            className="kp-accent-btn rounded-full px-7 py-2.5 text-sm font-semibold disabled:opacity-60"
           >
             {submitting
               ? 'Publishing...'

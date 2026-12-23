@@ -1,33 +1,36 @@
-import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import {
-  BadgeCheck,
-  Inbox,
-  KeyRound,
-  LogOut,
-  Menu,
-  Moon,
-  Plus,
-  Search,
-  ShieldAlert,
-  Sun,
-  User,
-  X,
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { BadgeCheck, LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
+  const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  const isHeroRoute = location.pathname === '/';
+  const overlayMode = isHeroRoute && !scrolled && !mobileOpen;
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 48);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const navLinkClass = ({ isActive }) =>
-    `rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide transition ${
-      isActive
-        ? 'bg-[#FFE14D] text-[#151515] border border-[#151515]'
-        : 'kp-ink opacity-80 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10'
+    `text-sm font-medium transition ${
+      overlayMode
+        ? isActive
+          ? 'text-white'
+          : 'text-white/80 hover:text-white'
+        : isActive
+          ? 'text-[var(--kp-ink)] font-semibold'
+          : 'text-[var(--kp-ink-muted)] hover:text-[var(--kp-ink)]'
     }`;
 
   const handleLogout = async () => {
@@ -37,22 +40,31 @@ export default function Navbar() {
   };
 
   return (
-    <header className="kp-nav sticky top-0 z-30 border-b backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-8">
-        <Link to="/" className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-[#151515] bg-[#FFE14D] text-[#151515] shadow-[0_3px_0_rgba(21,21,21,0.3)]">
-            <KeyRound className="h-4 w-4" />
-          </span>
-          <span className="kp-display kp-ink text-2xl uppercase tracking-wide">KeyPair</span>
-        </Link>
+    <header
+      className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
+        overlayMode
+          ? 'bg-transparent py-5'
+          : 'border-b border-[var(--kp-border)] bg-[var(--kp-nav-scrolled)] py-3.5 backdrop-blur-xl'
+      }`}
+    >
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-5 sm:px-8">
+        {/* Left: Minimal links like the reference video */}
+        <div className="flex items-center gap-8">
+          <Link
+            to="/"
+            className={`text-lg font-extrabold tracking-tight transition ${
+              overlayMode ? 'text-white' : 'text-[var(--kp-ink)]'
+            }`}
+          >
+            Key<span className="text-[var(--kp-accent)]">Pair</span>
+          </Link>
 
-        <div className="hidden items-center gap-2.5 md:flex">
-          <nav className="kp-pill flex items-center gap-1 rounded-full border p-1">
+          <nav className="hidden items-center gap-6 md:flex">
             <NavLink to="/" end className={navLinkClass}>
-              Explore
+              Explore Stays
             </NavLink>
             <NavLink to="/create" className={navLinkClass}>
-              Post
+              Post Room
             </NavLink>
             <NavLink to="/connections" className={navLinkClass}>
               Inbox
@@ -63,29 +75,40 @@ export default function Navbar() {
               </NavLink>
             )}
           </nav>
+        </div>
 
-          {/* Dark / Light Mode Toggle */}
+        {/* Right: Theme toggle + Sign In amber pill */}
+        <div className="hidden items-center gap-3 md:flex">
           <button
             type="button"
             onClick={toggleTheme}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border-2 border-[#151515] bg-[#FFE14D] px-3 text-[11px] font-bold uppercase tracking-wide text-[#151515] shadow-[0_2px_0_rgba(21,21,21,0.3)] transition hover:scale-[1.03]"
+            className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
+              overlayMode
+                ? 'border-white/25 bg-white/10 text-white hover:bg-white/20 backdrop-blur'
+                : 'border-[var(--kp-border)] bg-[var(--kp-pill-bg)] text-[var(--kp-ink)] hover:opacity-80'
+            }`}
             title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           >
-            {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-            <span>{isDark ? 'Light' : 'Dark'}</span>
+            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
 
           {user ? (
             <div className="flex items-center gap-2">
-              <div className="kp-pill inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold">
+              <div
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
+                  overlayMode
+                    ? 'border-white/25 bg-white/15 text-white backdrop-blur'
+                    : 'border-[var(--kp-border)] bg-[var(--kp-pill-bg)] text-[var(--kp-ink)]'
+                }`}
+              >
                 <span>{user.name || user.email}</span>
                 {user.isEmailVerified ? (
-                  <BadgeCheck className="h-4 w-4 text-[#5CE5A5]" title="Email Verified" />
+                  <BadgeCheck className="h-4 w-4 text-emerald-400" title="Email Verified" />
                 ) : (
                   <Link
                     to="/auth?tab=verify"
-                    className="rounded-full bg-[#FFE14D] px-2 py-0.5 text-[10px] font-bold text-[#151515]"
+                    className="rounded-full bg-[var(--kp-accent)] px-2 py-0.5 text-[10px] font-bold text-white"
                   >
                     Verify
                   </Link>
@@ -94,7 +117,11 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="kp-pill flex h-9 w-9 items-center justify-center rounded-full border transition hover:bg-[#FF9CEE] hover:text-[#151515]"
+                className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                  overlayMode
+                    ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+                    : 'border-[var(--kp-border)] bg-[var(--kp-pill-bg)] text-[var(--kp-ink)] hover:opacity-80'
+                }`}
                 title="Sign out"
                 aria-label="Sign out"
               >
@@ -102,22 +129,12 @@ export default function Navbar() {
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
-              <Link
-                to="/auth"
-                className="kp-pill inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-bold uppercase tracking-wide transition hover:bg-[#6F85FF] hover:text-white"
-              >
-                <User className="h-3.5 w-3.5" />
-                Sign In
-              </Link>
-              <Link
-                to="/create"
-                className="inline-flex items-center gap-1 rounded-full border-2 border-[#151515] bg-[#FF9CEE] px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-[#151515] transition hover:brightness-95"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Post
-              </Link>
-            </div>
+            <Link
+              to="/auth"
+              className="kp-accent-btn rounded-full px-5 py-2 text-xs font-semibold shadow-sm"
+            >
+              Sign In
+            </Link>
           )}
         </div>
 
@@ -126,60 +143,63 @@ export default function Navbar() {
           <button
             type="button"
             onClick={toggleTheme}
-            className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#151515] bg-[#FFE14D] text-[#151515]"
-            aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className={`flex h-9 w-9 items-center justify-center rounded-full border ${
+              overlayMode
+                ? 'border-white/25 bg-white/15 text-white backdrop-blur'
+                : 'border-[var(--kp-border)] bg-[var(--kp-pill-bg)] text-[var(--kp-ink)]'
+            }`}
+            aria-label="Toggle theme"
           >
             {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="kp-pill flex h-10 w-10 items-center justify-center rounded-full border"
-            aria-label="Toggle navigation menu"
+            className={`flex h-9 w-9 items-center justify-center rounded-full border ${
+              overlayMode
+                ? 'border-white/25 bg-white/15 text-white backdrop-blur'
+                : 'border-[var(--kp-border)] bg-[var(--kp-pill-bg)] text-[var(--kp-ink)]'
+            }`}
+            aria-label="Toggle menu"
           >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
       </div>
 
+      {/* Mobile menu */}
       {mobileOpen && (
-        <div className="kp-nav border-t px-4 py-4 md:hidden">
-          <nav className="flex flex-col gap-1.5">
+        <div className="border-t border-[var(--kp-border)] bg-[var(--kp-bg)] px-5 py-4 md:hidden">
+          <nav className="flex flex-col gap-3">
             <NavLink to="/" end className={navLinkClass} onClick={() => setMobileOpen(false)}>
-              <span className="inline-flex items-center gap-2">
-                <Search className="h-4 w-4" /> Explore
-              </span>
+              Explore Stays
             </NavLink>
             <NavLink to="/create" className={navLinkClass} onClick={() => setMobileOpen(false)}>
-              <span className="inline-flex items-center gap-2">
-                <Plus className="h-4 w-4" /> Post Listing / Request
-              </span>
+              Post Room / Request
             </NavLink>
             <NavLink
               to="/connections"
               className={navLinkClass}
               onClick={() => setMobileOpen(false)}
             >
-              <span className="inline-flex items-center gap-2">
-                <Inbox className="h-4 w-4" /> Connections Inbox
-              </span>
+              Connections Inbox
             </NavLink>
             {user?.role === 'ADMIN' && (
               <NavLink to="/admin" className={navLinkClass} onClick={() => setMobileOpen(false)}>
-                <span className="inline-flex items-center gap-2">
-                  <ShieldAlert className="h-4 w-4" /> Admin Queue
-                </span>
+                Admin Console
               </NavLink>
             )}
           </nav>
-          <div className="kp-border mt-4 border-t pt-3">
+          <div className="mt-4 border-t border-[var(--kp-border)] pt-3">
             {user ? (
               <div className="flex items-center justify-between">
-                <span className="kp-ink text-sm font-bold">{user.name || user.email}</span>
+                <span className="text-sm font-semibold text-[var(--kp-ink)]">
+                  {user.name || user.email}
+                </span>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="rounded-full bg-[#FF9CEE] px-4 py-1.5 text-xs font-bold text-[#151515]"
+                  className="rounded-full bg-[var(--kp-pill-bg)] px-4 py-1.5 text-xs font-semibold text-[var(--kp-ink)]"
                 >
                   Sign out
                 </button>
@@ -188,9 +208,9 @@ export default function Navbar() {
               <Link
                 to="/auth"
                 onClick={() => setMobileOpen(false)}
-                className="flex w-full items-center justify-center rounded-full border-2 border-[#151515] bg-[#FFE14D] px-4 py-2.5 text-sm font-bold text-[#151515]"
+                className="kp-accent-btn block w-full rounded-full py-2.5 text-center text-sm font-semibold"
               >
-                Sign in / Verify Email OTP
+                Sign In / Verify Email
               </Link>
             )}
           </div>

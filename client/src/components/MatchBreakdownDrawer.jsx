@@ -87,24 +87,24 @@ export default function MatchBreakdownDrawer({ open, onClose, subject, onRequest
         onClick={onClose}
         aria-hidden="true"
       />
-      <aside className="kp-drawer-panel kp-drawer-surface relative z-10 flex h-full w-full max-w-md flex-col border-l-2 border-[#151515] shadow-2xl">
-        <div className="kp-border flex items-start justify-between border-b px-5 py-4">
+      <aside className="kp-drawer-panel relative z-10 flex h-full w-full max-w-md flex-col border-l border-[var(--kp-border)] bg-[var(--kp-drawer-bg)] text-[var(--kp-ink)] shadow-2xl">
+        <div className="flex items-start justify-between border-b border-[var(--kp-border)] px-5 py-4">
           <div className="pr-4">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[var(--kp-heading-blue)]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--kp-accent)]">
               <Sparkles className="h-3.5 w-3.5" />
               Compatibility Breakdown
             </div>
-            <h2 className="kp-display kp-ink mt-1 line-clamp-2 text-xl uppercase">
+            <h2 className="mt-1 line-clamp-2 text-lg font-semibold text-[var(--kp-ink)]">
               {subject.title}
             </h2>
             {subject.subtitle && (
-              <p className="kp-muted mt-0.5 text-xs">{subject.subtitle}</p>
+              <p className="mt-0.5 text-xs text-[var(--kp-ink-muted)]">{subject.subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="kp-pill rounded-full border p-1.5 transition hover:bg-[#FFE14D] hover:text-[#151515]"
+            className="rounded-full border border-[var(--kp-border)] p-1.5 text-[var(--kp-ink-muted)] transition hover:text-[var(--kp-ink)]"
             aria-label="Close match breakdown"
           >
             <X className="h-5 w-5" />
@@ -249,16 +249,16 @@ export default function MatchBreakdownDrawer({ open, onClose, subject, onRequest
         </div>
 
         {onRequestConnect && subject.targetId && (
-          <div className="kp-footer border-t px-5 py-4">
+          <div className="border-t border-[var(--kp-border)] bg-[var(--kp-bg-soft)] px-5 py-4">
             <button
               type="button"
               onClick={() => onRequestConnect(subject)}
-              className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-[#151515] bg-[#FFE14D] px-4 py-3 text-sm font-bold uppercase tracking-wide text-[#151515] transition hover:brightness-95"
+              className="kp-accent-btn flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold"
             >
               <Send className="h-4 w-4" />
               Request to Connect
             </button>
-            <p className="mt-2 text-center text-[11px] text-white/55">
+            <p className="mt-2 text-center text-[11px] text-[var(--kp-ink-muted)]">
               Phone numbers stay masked until your request is accepted.
             </p>
           </div>

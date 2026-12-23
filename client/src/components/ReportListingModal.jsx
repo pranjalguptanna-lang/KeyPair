@@ -42,7 +42,7 @@ export default function ReportListingModal({ open, onClose, listing }) {
         onClick={handleClose}
         aria-hidden="true"
       />
-      <div className="kp-card-pop relative z-10 w-full max-w-md rounded-[28px] bg-[#FF9CEE] p-6 text-[#151515]">
+      <div className="kp-surface relative z-10 w-full max-w-md rounded-[24px] border p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
