@@ -27,12 +27,14 @@ import {
   formatINR,
 } from '../lib/constants.js';
 import ListingCard from '../components/ListingCard.jsx';
+import ListingSpotlight from '../components/ListingSpotlight.jsx';
 import FlatmateRequestCard from '../components/FlatmateRequestCard.jsx';
 import MatchBreakdownDrawer from '../components/MatchBreakdownDrawer.jsx';
 import ConnectModal from '../components/ConnectModal.jsx';
 import ReportListingModal from '../components/ReportListingModal.jsx';
 import ScrollRevealText from '../components/ScrollRevealText.jsx';
 import Reveal from '../components/Reveal.jsx';
+import CompatibilityBadge from '../components/CompatibilityBadge.jsx';
 
 const INITIAL_FILTERS = {
   q: '',
@@ -69,6 +71,7 @@ export default function ExplorePage() {
   const [drawerSubject, setDrawerSubject] = useState(null);
   const [connectSubject, setConnectSubject] = useState(null);
   const [reportTarget, setReportTarget] = useState(null);
+  const [activeId, setActiveId] = useState(null);
 
   const explorerRef = useRef(null);
   const showcaseRef = useRef(null);
@@ -128,6 +131,11 @@ export default function ExplorePage() {
             limit: 12,
           });
           setItems(res.items || []);
+          setActiveId((prev) =>
+            prev && (res.items || []).some((x) => x.id === prev)
+              ? prev
+              : res.items?.[0]?.id || null
+          );
           setPagination(res.pagination || { page: 1, total: 0, totalPages: 1 });
         } else {
           const res = await fetchFlatmateRequests({
@@ -147,6 +155,11 @@ export default function ExplorePage() {
             limit: 12,
           });
           setItems(res.items || []);
+          setActiveId((prev) =>
+            prev && (res.items || []).some((x) => x.id === prev)
+              ? prev
+              : res.items?.[0]?.id || null
+          );
           setPagination(res.pagination || { page: 1, total: 0, totalPages: 1 });
         }
       } catch (err) {
@@ -256,6 +269,24 @@ export default function ExplorePage() {
   const hasGeoActive = filters.lat !== '' && filters.lng !== '';
   const bentoItems = featured.slice(0, 3);
   const carouselItems = featured.slice(0, 8);
+  const activeItem = items.find((x) => x.id === activeId) || items[0] || null;
+
+  const openRequestConnect = (item) =>
+    setConnectSubject({
+      targetType: 'FLATMATE_REQUEST',
+      targetId: item.id,
+      title: item.title,
+      area: item.targetAreas?.[0] || item.city,
+    });
+
+  const openRequestBreakdown = (item) =>
+    setDrawerSubject({
+      targetType: 'FLATMATE_REQUEST',
+      targetId: item.id,
+      title: item.title,
+      subtitle: `${item.user?.name || 'Seeker'} · ${item.city}`,
+      compatibility: item.compatibility || null,
+    });
 
   return (
     <div className="kp-page">
@@ -847,43 +878,182 @@ export default function ExplorePage() {
               </button>
             </div>
           ) : (
-            <div className="mt-6 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-              {dataTab === 'listings'
-                ? items.map((listing, idx) => (
-                    <Reveal key={listing.id} delay={(idx % 6) * 60}>
-                      <ListingCard
-                        listing={listing}
-                        onOpenBreakdown={openListingBreakdown}
-                        onConnect={openListingConnect}
-                        onReport={(item) => setReportTarget(item)}
-                      />
-                    </Reveal>
-                  ))
-                : items.map((reqItem, idx) => (
-                    <Reveal key={reqItem.id} delay={(idx % 6) * 60}>
-                      <FlatmateRequestCard
-                        request={reqItem}
-                        onOpenBreakdown={(item) =>
-                          setDrawerSubject({
-                            targetType: 'FLATMATE_REQUEST',
-                            targetId: item.id,
-                            title: item.title,
-                            subtitle: `${item.user?.name || 'Seeker'} · ${item.city}`,
-                            compatibility: item.compatibility || null,
-                          })
-                        }
-                        onConnect={(item) =>
-                          setConnectSubject({
-                            targetType: 'FLATMATE_REQUEST',
-                            targetId: item.id,
-                            title: item.title,
-                            area: item.targetAreas?.[0] || item.city,
-                          })
-                        }
-                      />
-                    </Reveal>
-                  ))}
-            </div>
+            <>
+              {/* Desktop: Left compact list + Right sticky popped-out Spotlight */}
+              <div className="mt-6 hidden gap-6 lg:grid lg:grid-cols-12 lg:items-start">
+                <div className="kp-slim-scroll max-h-[760px] space-y-2.5 overflow-y-auto pr-1.5 lg:col-span-5">
+                  {items.map((item) => {
+                    const isActive = activeItem?.id === item.id;
+                    if (dataTab === 'listings') {
+                      const isDirect = item.ownerType === 'DIRECT';
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onMouseEnter={() => setActiveId(item.id)}
+                          onFocus={() => setActiveId(item.id)}
+                          onClick={() => setActiveId(item.id)}
+                          className={`group flex w-full items-center gap-3.5 rounded-[18px] border p-2.5 text-left transition duration-200 ${
+                            isActive
+                              ? 'border-[var(--kp-accent)] bg-[var(--kp-card)] shadow-[0_12px_30px_-16px_rgba(230,122,26,0.45)] ring-1 ring-[var(--kp-accent)]/40'
+                              : 'border-[var(--kp-border)] bg-[var(--kp-card)]/65 hover:border-[var(--kp-accent)]/50 hover:bg-[var(--kp-card)]'
+                          }`}
+                        >
+                          <div className="h-20 w-24 shrink-0 overflow-hidden rounded-[13px] bg-[var(--kp-bg-soft)]">
+                            {item.images?.[0] ? (
+                              <img
+                                src={item.images[0]}
+                                alt={item.title}
+                                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center text-[var(--kp-ink-faint)]">
+                                <Building2 className="h-6 w-6" />
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <h3 className="truncate text-sm font-semibold text-[var(--kp-ink)]">
+                                {item.title}
+                              </h3>
+                              <span className="shrink-0 text-sm font-bold text-[var(--kp-ink)]">
+                                {formatINR(item.pricing?.monthlyRent)}
+                              </span>
+                            </div>
+
+                            <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-[var(--kp-ink-muted)]">
+                              <MapPin className="h-3 w-3 shrink-0" />
+                              <span className="truncate">
+                                {item.address?.area}, {item.address?.city}
+                              </span>
+                            </p>
+
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                  isDirect
+                                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                }`}
+                              >
+                                {isDirect ? 'Direct · 0%' : 'Broker'}
+                              </span>
+                              {item.compatibility?.score !== undefined && (
+                                <CompatibilityBadge
+                                  score={item.compatibility.score}
+                                  tier={item.compatibility.tier}
+                                />
+                              )}
+                              {item.distanceKm !== undefined && (
+                                <span className="text-[10px] font-medium text-[var(--kp-ink-muted)]">
+                                  · {item.distanceKm} km
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <ChevronRight
+                            className={`h-4 w-4 shrink-0 transition ${
+                              isActive
+                                ? 'translate-x-0.5 text-[var(--kp-accent)]'
+                                : 'text-[var(--kp-ink-faint)]'
+                            }`}
+                          />
+                        </button>
+                      );
+                    }
+
+                    const seeker = item.user || {};
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onMouseEnter={() => setActiveId(item.id)}
+                        onFocus={() => setActiveId(item.id)}
+                        onClick={() => setActiveId(item.id)}
+                        className={`group flex w-full items-center gap-3.5 rounded-[18px] border p-3.5 text-left transition duration-200 ${
+                          isActive
+                            ? 'border-[var(--kp-accent)] bg-[var(--kp-card)] shadow-[0_12px_30px_-16px_rgba(230,122,26,0.45)] ring-1 ring-[var(--kp-accent)]/40'
+                            : 'border-[var(--kp-border)] bg-[var(--kp-card)]/65 hover:border-[var(--kp-accent)]/50 hover:bg-[var(--kp-card)]'
+                        }`}
+                      >
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--kp-accent-soft)] text-sm font-bold text-[var(--kp-accent)]">
+                          {(seeker.name || 'U').slice(0, 1).toUpperCase()}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate text-sm font-semibold text-[var(--kp-ink)]">
+                              {item.title}
+                            </span>
+                            <span className="shrink-0 text-xs font-bold text-[var(--kp-accent)]">
+                              {formatINR(item.budget?.max)}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-xs text-[var(--kp-ink-muted)]">
+                            {seeker.name || 'Seeker'} · {item.targetAreas?.slice(0, 2).join(', ')}
+                          </p>
+                          {item.compatibility?.score !== undefined && (
+                            <div className="mt-1.5">
+                              <CompatibilityBadge
+                                score={item.compatibility.score}
+                                tier={item.compatibility.tier}
+                              />
+                            </div>
+                          )}
+                        </div>
+                        <ChevronRight
+                          className={`h-4 w-4 shrink-0 transition ${
+                            isActive
+                              ? 'translate-x-0.5 text-[var(--kp-accent)]'
+                              : 'text-[var(--kp-ink-faint)]'
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Sticky popped-out preview panel on right */}
+                <div className="lg:sticky lg:top-24 lg:col-span-7">
+                  <ListingSpotlight
+                    item={activeItem}
+                    type={dataTab}
+                    onOpenBreakdown={
+                      dataTab === 'listings' ? openListingBreakdown : openRequestBreakdown
+                    }
+                    onConnect={dataTab === 'listings' ? openListingConnect : openRequestConnect}
+                    onReport={dataTab === 'listings' ? (item) => setReportTarget(item) : undefined}
+                  />
+                </div>
+              </div>
+
+              {/* Mobile / Tablet fallback grid */}
+              <div className="mt-6 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:hidden">
+                {dataTab === 'listings'
+                  ? items.map((listing, idx) => (
+                      <Reveal key={listing.id} delay={(idx % 6) * 50}>
+                        <ListingCard
+                          listing={listing}
+                          onOpenBreakdown={openListingBreakdown}
+                          onConnect={openListingConnect}
+                          onReport={(item) => setReportTarget(item)}
+                        />
+                      </Reveal>
+                    ))
+                  : items.map((reqItem, idx) => (
+                      <Reveal key={reqItem.id} delay={(idx % 6) * 50}>
+                        <FlatmateRequestCard
+                          request={reqItem}
+                          onOpenBreakdown={openRequestBreakdown}
+                          onConnect={openRequestConnect}
+                        />
+                      </Reveal>
+                    ))}
+              </div>
+            </>
           )}
 
           {pagination.totalPages > 1 && (

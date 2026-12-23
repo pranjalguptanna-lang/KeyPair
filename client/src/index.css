@@ -183,3 +183,31 @@ html.dark {
 .kp-drawer-panel {
   animation: kp-slide-in 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* Smooth pop-out animation for the split-view right spotlight panel */
+@keyframes kp-spotlight-pop {
+  0% {
+    opacity: 0.45;
+    transform: translateY(8px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.kp-spotlight-pop {
+  animation: kp-spotlight-pop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subtle custom scrollbar for the left directory list */
+.kp-slim-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.kp-slim-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.kp-slim-scroll::-webkit-scrollbar-thumb {
+  background: var(--kp-border);
+  border-radius: 999px;
+}

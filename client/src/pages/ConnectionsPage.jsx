@@ -8,6 +8,7 @@ import {
   Loader2,
   Lock,
   Mail,
+  MessageSquareReply,
   Phone,
   Sparkles,
   Unlock,
@@ -20,9 +21,9 @@ import CompatibilityBadge from '../components/CompatibilityBadge.jsx';
 import MatchBreakdownDrawer from '../components/MatchBreakdownDrawer.jsx';
 
 const STATUS_BADGE = {
-  PENDING: 'bg-amber-50 text-amber-800 border-amber-200',
-  ACCEPTED: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  REJECTED: 'bg-rose-50 text-rose-800 border-rose-200',
+  PENDING: 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/30',
+  ACCEPTED: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+  REJECTED: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
 };
 
 export default function ConnectionsPage() {
@@ -69,7 +70,7 @@ export default function ConnectionsPage() {
 
   if (!authLoading && !user) {
     return (
-      <div className="mx-auto max-w-2xl px-4 pb-16 pt-28 text-center sm:px-6">
+      <div className="mx-auto max-w-xl px-4 pb-16 pt-28 text-center sm:px-6">
         <div className="kp-surface rounded-[24px] border p-10 shadow-sm">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--kp-accent-soft)] text-[var(--kp-accent)]">
             <Lock className="h-6 w-6" />
@@ -93,8 +94,9 @@ export default function ConnectionsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-16 pt-28 sm:px-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto max-w-5xl px-5 pb-20 pt-28 sm:px-8">
+      {/* Header */}
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="text-xs font-semibold uppercase tracking-wider text-[var(--kp-accent)]">
             Privacy-First Messaging
@@ -103,11 +105,11 @@ export default function ConnectionsPage() {
             Connections Inbox
           </h1>
           <p className="mt-1 text-sm text-[var(--kp-ink-muted)]">
-            Accept requests to unlock phone numbers &amp; email addresses mutually.
+            Accept requests to unlock phone numbers and email addresses mutually.
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+        <div className="inline-flex self-start rounded-full border border-[var(--kp-border)] bg-[var(--kp-card)] p-1">
           {[
             { id: 'inbox', label: 'Inbox' },
             { id: 'sent', label: 'Sent' },
@@ -117,8 +119,10 @@ export default function ConnectionsPage() {
               key={t.id}
               type="button"
               onClick={() => setBox(t.id)}
-              className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${
-                box === t.id ? 'bg-[#111111] text-white' : 'text-[#111111]/65 hover:text-[#111111]'
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                box === t.id
+                  ? 'bg-[var(--kp-ink)] text-[var(--kp-bg)]'
+                  : 'text-[var(--kp-ink-muted)] hover:text-[var(--kp-ink)]'
               }`}
             >
               {t.label}
@@ -127,8 +131,8 @@ export default function ConnectionsPage() {
         </div>
       </div>
 
-      {/* Status filters */}
-      <div className="mt-5 flex flex-wrap gap-2">
+      {/* Status chips */}
+      <div className="mt-6 flex flex-wrap gap-2">
         {[
           { value: '', label: 'All statuses' },
           { value: 'PENDING', label: 'Pending' },
@@ -139,10 +143,10 @@ export default function ConnectionsPage() {
             key={chip.value || 'all'}
             type="button"
             onClick={() => setStatusFilter(chip.value)}
-            className={`rounded-full border px-3.5 py-1 text-xs font-bold transition ${
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
               statusFilter === chip.value
-                ? 'border-[#111111] bg-[#FFE066] text-[#111111]'
-                : 'border-[#111111]/10 bg-white text-[#111111]/65 hover:bg-[#F3E6D3]'
+                ? 'border-[var(--kp-accent)] bg-[var(--kp-accent)] text-white'
+                : 'border-[var(--kp-border)] bg-[var(--kp-card)] text-[var(--kp-ink-muted)] hover:border-[var(--kp-accent)] hover:text-[var(--kp-ink)]'
             }`}
           >
             {chip.label}
@@ -151,33 +155,35 @@ export default function ConnectionsPage() {
       </div>
 
       {error && (
-        <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <div className="mt-5 flex items-center gap-2 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-600 dark:text-rose-300">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{error.message}</span>
         </div>
       )}
 
       {loading || authLoading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-slate-500">
-          <Loader2 className="h-6 w-6 animate-spin text-teal-700" />
+        <div className="flex flex-col items-center justify-center py-24 text-[var(--kp-ink-muted)]">
+          <Loader2 className="h-6 w-6 animate-spin text-[var(--kp-accent)]" />
           <p className="mt-2 text-sm">Loading connections...</p>
         </div>
       ) : items.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
-          <Inbox className="mx-auto h-10 w-10 text-slate-300" />
-          <h3 className="mt-3 text-base font-semibold text-slate-900">No connection requests</h3>
-          <p className="mt-1 text-sm text-slate-500">
-            Explore listings or flatmate requests to start connecting.
+        <div className="kp-surface mt-8 rounded-[24px] border border-dashed px-6 py-16 text-center">
+          <Inbox className="mx-auto h-10 w-10 text-[var(--kp-ink-faint)]" />
+          <h3 className="mt-3 text-base font-semibold text-[var(--kp-ink)]">
+            No connection requests yet
+          </h3>
+          <p className="mt-1 text-sm text-[var(--kp-ink-muted)]">
+            Explore verified stays or flatmates to start connecting safely.
           </p>
           <Link
             to="/"
-            className="mt-4 inline-block rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800"
+            className="kp-accent-btn mt-5 inline-flex items-center rounded-full px-5 py-2 text-xs font-semibold"
           >
-            Explore Matches
+            Explore Stays
           </Link>
         </div>
       ) : (
-        <div className="mt-5 space-y-4">
+        <div className="mt-6 space-y-4">
           {items.map((conn) => {
             const isRecipient = String(conn.recipient?.id) === String(user?.id);
             const other = isRecipient ? conn.requester : conn.recipient;
@@ -186,27 +192,29 @@ export default function ConnectionsPage() {
             return (
               <article
                 key={conn.id}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="kp-surface rounded-[22px] border p-5 transition hover:border-[var(--kp-accent)]/45 sm:p-6"
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-bold text-white">
+                  <div className="flex items-start gap-3.5">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--kp-accent-soft)] text-sm font-bold text-[var(--kp-accent)]">
                       {(other?.name || 'U').slice(0, 1).toUpperCase()}
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-slate-900">{other?.name || 'User'}</span>
+                        <span className="font-semibold text-[var(--kp-ink)]">
+                          {other?.name || 'User'}
+                        </span>
                         {other?.verifiedBadge && (
-                          <BadgeCheck className="h-4 w-4 text-teal-600" />
+                          <BadgeCheck className="h-4 w-4 text-[var(--kp-accent)]" />
                         )}
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
+                        <span className="rounded-full bg-[var(--kp-bg-soft)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--kp-ink-muted)]">
                           {isRecipient ? 'Incoming' : 'Sent'}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-600">
+                      <p className="mt-0.5 text-xs text-[var(--kp-ink-muted)]">
                         {conn.target?.title || `${conn.targetType} request`}
                         {' · '}
-                        <span className="text-slate-400">{formatDateShort(conn.createdAt)}</span>
+                        {formatDateShort(conn.createdAt)}
                       </p>
                     </div>
                   </div>
@@ -225,7 +233,7 @@ export default function ConnectionsPage() {
                       }
                     />
                     <span
-                      className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase ${STATUS_BADGE[conn.status]}`}
+                      className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${STATUS_BADGE[conn.status]}`}
                     >
                       {conn.status}
                     </span>
@@ -233,16 +241,19 @@ export default function ConnectionsPage() {
                 </div>
 
                 {conn.message && (
-                  <p className="mt-3 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700">
+                  <p className="mt-4 rounded-2xl bg-[var(--kp-bg-soft)] px-4 py-3 text-xs leading-relaxed text-[var(--kp-ink)]">
                     “{conn.message}”
                   </p>
                 )}
 
                 {conn.adminReply && (
-                  <div className="mt-3 rounded-xl border-2 border-[#151515] bg-[#FFE14D]/75 px-3.5 py-2.5 text-xs text-[#151515]">
-                    <div className="flex items-center justify-between font-bold">
-                      <span>Reply from KeyPair Admin</span>
-                      <span className="text-[10px] font-semibold text-[#151515]/70">
+                  <div className="mt-3 rounded-2xl border-l-4 border-[var(--kp-accent)] bg-[var(--kp-accent-soft)] px-4 py-3 text-xs text-[var(--kp-ink)]">
+                    <div className="flex items-center justify-between font-semibold">
+                      <span className="inline-flex items-center gap-1.5 text-[var(--kp-accent)]">
+                        <MessageSquareReply className="h-3.5 w-3.5" />
+                        Reply from KeyPair Admin
+                      </span>
+                      <span className="text-[10px] text-[var(--kp-ink-muted)]">
                         {formatDateShort(conn.adminRepliedAt)}
                       </span>
                     </div>
@@ -250,32 +261,37 @@ export default function ConnectionsPage() {
                   </div>
                 )}
 
-                {/* Contact privacy box */}
+                {/* Contact privacy strip */}
                 <div
-                  className={`mt-3 flex flex-col gap-3 rounded-xl border px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between ${
+                  className={`mt-4 flex flex-col gap-3 rounded-2xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
                     unlocked
-                      ? 'border-emerald-200 bg-emerald-50/70'
-                      : 'border-slate-200 bg-slate-50'
+                      ? 'border-emerald-500/30 bg-emerald-500/10'
+                      : 'border-[var(--kp-border)] bg-[var(--kp-bg-soft)]'
                   }`}
                 >
                   <div className="flex flex-wrap items-center gap-4 text-xs">
                     <span
                       className={`inline-flex items-center gap-1.5 font-semibold ${
-                        unlocked ? 'text-emerald-800' : 'text-slate-600'
+                        unlocked
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : 'text-[var(--kp-ink-muted)]'
                       }`}
                     >
                       {unlocked ? (
-                        <Unlock className="h-3.5 w-3.5 text-emerald-600" />
+                        <Unlock className="h-3.5 w-3.5" />
                       ) : (
-                        <Lock className="h-3.5 w-3.5 text-slate-400" />
+                        <Lock className="h-3.5 w-3.5" />
                       )}
                       {unlocked ? 'Contact Unlocked' : 'Contact Masked'}
                     </span>
 
-                    <span className="inline-flex items-center gap-1.5 font-mono text-slate-800">
-                      <Phone className="h-3.5 w-3.5 text-slate-400" />
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[var(--kp-ink)]">
+                      <Phone className="h-3.5 w-3.5 text-[var(--kp-ink-muted)]" />
                       {unlocked && other?.phone ? (
-                        <a href={`tel:${other.phone}`} className="underline hover:text-teal-700">
+                        <a
+                          href={`tel:${other.phone}`}
+                          className="underline hover:text-[var(--kp-accent)]"
+                        >
                           {other.phone}
                         </a>
                       ) : (
@@ -284,9 +300,12 @@ export default function ConnectionsPage() {
                     </span>
 
                     {unlocked && other?.email && (
-                      <span className="inline-flex items-center gap-1.5 text-slate-800">
-                        <Mail className="h-3.5 w-3.5 text-slate-400" />
-                        <a href={`mailto:${other.email}`} className="underline hover:text-teal-700">
+                      <span className="inline-flex items-center gap-1.5 text-[var(--kp-ink)]">
+                        <Mail className="h-3.5 w-3.5 text-[var(--kp-ink-muted)]" />
+                        <a
+                          href={`mailto:${other.email}`}
+                          className="underline hover:text-[var(--kp-accent)]"
+                        >
                           {other.email}
                         </a>
                       </span>
@@ -305,9 +324,9 @@ export default function ConnectionsPage() {
                           compatibility: conn.compatibilityBreakdown,
                         })
                       }
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--kp-border)] bg-[var(--kp-card)] px-3 py-1.5 text-xs font-medium text-[var(--kp-ink)] transition hover:border-[var(--kp-accent)]"
                     >
-                      <Sparkles className="h-3.5 w-3.5 text-teal-600" />
+                      <Sparkles className="h-3.5 w-3.5 text-[var(--kp-accent)]" />
                       Breakdown
                     </button>
 
@@ -317,7 +336,7 @@ export default function ConnectionsPage() {
                           type="button"
                           disabled={actingId === conn.id}
                           onClick={() => handleRespond(conn.id, 'REJECTED')}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/10 px-3.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-300"
                         >
                           <X className="h-3.5 w-3.5" />
                           Reject
@@ -326,7 +345,7 @@ export default function ConnectionsPage() {
                           type="button"
                           disabled={actingId === conn.id}
                           onClick={() => handleRespond(conn.id, 'ACCEPTED')}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                          className="kp-accent-btn inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-xs font-semibold disabled:opacity-50"
                         >
                           <Check className="h-3.5 w-3.5" />
                           Accept
